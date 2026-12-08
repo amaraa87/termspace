@@ -22,8 +22,8 @@ enum SidebarCommand: Equatable, Sendable {
     /// One place up (-1) or down (1): a workspace among its group's workspaces, or in none among
     /// the others; a group whole (`SidebarOrder.Move`'s `up` / `down`, `groupUp` / `groupDown`).
     case step(UUID, Int)
-    /// A workspace dropped on a workspace's row or a group's header (nil = the empty space under the
-    /// rows), on its lower half when `below`.
+    /// A workspace, or a group whole, dropped on a workspace's row or a group's header (nil = the
+    /// empty space under the rows), on its lower half when `below`.
     case drop(UUID, on: UUID?, below: Bool)
     /// A pinned tool's button (Settings › Claude Tools): its command, typed into the focused Claude Code tab.
     case tool(String)
@@ -263,6 +263,10 @@ enum SidebarOrder {
         /// Dragged onto a row, on its lower half when `below` (a row's `indented` is not read); nil =
         /// the empty space under the rows.
         case drop(Row?, below: Bool)
+        /// Its whole group dragged by the header onto a row: another group's header (just above
+        /// that group), a workspace in no group (above it, or below on its lower half), or nil (the
+        /// empty space: last). Never into a group: any other row changes nothing.
+        case dropGroup(Row?, below: Bool)
     }
 
     /// The list after one move of the workspace at `index`: the old places in their new order, and
@@ -329,6 +333,24 @@ enum SidebarOrder {
             var order = groups.indices.filter { $0 != index }
             order.insert(index, at: order.firstIndex { $0 >= spot.at } ?? order.count)
             return (order, order.map { $0 == index ? spot.group : groups[$0] })
+        case .dropGroup(let target, let below):
+            // The units without the moved one's group, which goes back in whole before the unit at
+            // `at` (`rest.count`: the end). Between two units, so it is never inside another group.
+            var units = runs(groups)
+            guard let own, let unit = units.firstIndex(where: { $0.contains(index) }) else { return same }
+            let moved = units.remove(at: unit)
+            let unitOf = { (i: Int) in units.firstIndex { $0.contains(i) } }
+            let at: Int?
+            switch target {
+            case nil: at = units.count
+            case .workspace(let t, _)? where groups.indices.contains(t) && groups[t] == nil: at = unitOf(t).map { below ? $0 + 1 : $0 }
+            case .header(let n)? where groups.indices.contains(n) && groups[n] != nil && groups[n] != own: at = unitOf(n)
+            default: at = nil
+            }
+            guard let at else { return same }
+            units.insert(moved, at: at)
+            let order = units.flatMap { Array($0) }
+            return (order, order.map { groups[$0] })
         }
     }
 
@@ -409,6 +431,14 @@ enum SidebarOrder {
             ("drop on itself", .drop(.workspace(1, indented: true), below: true), 1, [1, 1], [0, 1], [1, 1]),
             ("drop on its own header's upper half", .drop(.header(0), below: false), 0, [1, 1, n], [0, 1, 2], [n, 1, n]),
             ("drop on a row not in the list", .drop(.workspace(5, indented: false), below: false), 0, [n, n], [0, 1], [n, n]),
+            ("group dropped last", .dropGroup(nil, below: false), 1, [n, 1, 1, n], [0, 3, 1, 2], [n, n, 1, 1]),
+            ("group dropped below a row in none", .dropGroup(.workspace(0, indented: false), below: true), 2, [n, n, 1, 1], [0, 2, 3, 1], [n, 1, 1, n]),
+            ("group dropped above a row in none, by its last", .dropGroup(.workspace(0, indented: false), below: false), 2, [n, 1, 1], [1, 2, 0], [1, 1, n]),
+            ("group dropped on another group's header", .dropGroup(.header(0), below: true), 2, [1, 1, 2, 2], [2, 3, 0, 1], [2, 2, 1, 1]),
+            ("group dropped on its own header", .dropGroup(.header(1), below: false), 1, [n, 1, 1], [0, 1, 2], [n, 1, 1]),
+            ("group dropped on a row in a group", .dropGroup(.workspace(2, indented: true), below: true), 0, [1, 1, 2, 2], [0, 1, 2, 3], [1, 1, 2, 2]),
+            ("group dropped on a row of its own", .dropGroup(.workspace(0, indented: true), below: true), 1, [1, 1, n], [0, 1, 2], [1, 1, n]),
+            ("a workspace in none dropped as a group", .dropGroup(nil, below: false), 0, [n, n], [0, 1], [n, n]),
         ]
         for c in cases {
             let got = apply(c.move, to: c.index, in: c.list, new: 9)
@@ -421,7 +451,8 @@ enum SidebarOrder {
         // move, a drop on every row and on the empty space: the order is a permutation and the result
         // valid; every workspace but the moved one keeps its group (a target in none gets the new
         // one); a move that only joins or leaves, or a drop, keeps the others in their order; a drop
-        // lands where its row says.
+        // lands where its row says. A group's drop keeps every group, moves only the moved one's
+        // group (in its order) and lands it whole where its row says, or moves nothing.
         var lists: [[Int?]] = [[]]
         for _ in 0..<6 {
             lists += lists.filter { $0.count == lists.last!.count }.flatMap { list in [n, 1, 2, 3].map { list + [$0] } }
@@ -429,7 +460,8 @@ enum SidebarOrder {
         var moves = 0, broken: [String] = []
         for list in lists where !list.isEmpty && isValid(list) {
             let allMoves: [Move<Int>] = [.newGroup, .into(1), .into(2), .into(3), .out, .up, .down, .groupUp, .groupDown] + list.indices.map { .with($0) }
-                + [.drop(nil, below: false)] + rows(list, folded: [], current: nil).flatMap { [Move<Int>.drop($0, below: false), .drop($0, below: true)] }
+                + [.drop(nil, below: false), .dropGroup(nil, below: false)]
+                + rows(list, folded: [], current: nil).flatMap { [Move<Int>.drop($0, below: false), .drop($0, below: true), .dropGroup($0, below: false), .dropGroup($0, below: true)] }
             for index in list.indices {
                 for move in allMoves {
                     moves += 1
@@ -453,6 +485,23 @@ enum SidebarOrder {
                             let first = list.indices.first { $0 != index && list[$0] == list[n] }
                             lands = groups[at] == (below ? list[n] : nil) && (first.map { neighbour(at + 1) == $0 } ?? unmoved)
                         }
+                    }
+                    if case .dropGroup(let row, let below) = move {
+                        let key = list[index], unmoved = order == Array(list.indices) && groups == list
+                        let members = order.indices.filter { key != nil && list[order[$0]] == key }.map { order[$0] }
+                        let top = members.first.flatMap { order.firstIndex(of: $0) } ?? 0, end = members.last.flatMap { order.firstIndex(of: $0) } ?? 0
+                        let neighbour = { (i: Int) in order.indices.contains(i) ? order[i] : nil }
+                        if key == nil { lands = unmoved }
+                        else {
+                            switch row {
+                            case nil: lands = end == order.count - 1
+                            case .workspace(let t, _)? where list[t] == nil: lands = below ? neighbour(top - 1) == t : neighbour(end + 1) == t
+                            case .header(let h)? where list[h] != key: lands = neighbour(end + 1) == h
+                            default: lands = unmoved
+                            }
+                        }
+                        let others = order.filter { key == nil || list[$0] != key }
+                        lands = lands && groups == order.map { list[$0] } && others == others.sorted() && members == members.sorted()
                     }
                     if order.sorted() != Array(list.indices) || groups.count != list.count || !isValid(groups) || !kept
                         || (joinsOrLeaves && others != others.sorted()) || !lands {

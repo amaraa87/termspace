@@ -123,9 +123,12 @@ lower half of another workspace it goes just above or below that one, into its g
 when that one is in none); on a group's header, just above the group (upper half) or first in it
 (lower half); on the empty space, last and in no group. A bar shows where it will go. A folded
 group that gets a workspace other than the one on screen, this way or by Group with, opens, so the
-workspace is seen where it went. Another
-window refuses it, it cannot be dropped into a terminal or another app, and a group is not dragged
-(its menu moves it). ⌘1…⌘9, Next and Previous Workspace, the Workspace menu, the title bar's switcher and the
+workspace is seen where it went. Drag a group's header (0.6.10) to move the
+whole group: dropped on another group's header it goes just above that group, on a workspace in no
+group just above or below it, on the empty space last; it never goes into another group, so the
+rows inside one refuse it. (Before 0.6.10 no drag could be dropped at all: the app did not declare
+the type a drag carries.) Another window refuses a dragged item, and it cannot be dropped into a
+terminal or another app. ⌘1…⌘9, Next and Previous Workspace, the Workspace menu, the title bar's switcher and the
 palette follow the sidebar's order from the top, folded workspaces counted. The order, the groups
 and their folds come back at the next launch, in each window. A group ends with its last
 workspace; there are no keys or menu-bar items for groups or for moving a workspace up or down,

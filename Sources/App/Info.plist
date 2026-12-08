@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Only what INFOPLIST_KEY_ settings cannot say; Xcode adds the generated keys (project.yml). -->
+<plist version="1.0">
+<dict>
+	<!-- What a dragged sidebar row or group header carries (SidebarView.dragType). Undeclared,
+	     UTType(identifier) is nil, SwiftUI matches no drop target to it, and nothing can be dropped. -->
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.amaraa87.termspace.workspace</string>
+			<key>UTTypeDescription</key>
+			<string>Termspace sidebar item</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>

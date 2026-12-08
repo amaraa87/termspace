@@ -763,12 +763,16 @@ final class TerminalWindow: NSObject, NSWindowDelegate {
         case .drop(let id, let target, let below):
             // Where it was dropped, found again: a workspace's row, a group's header (above the
             // group's first workspace), or with no target the empty space. A row that went meanwhile
-            // is not found, and nothing moves.
-            guard let ws = find(id) else { return }
+            // is not found, and nothing moves. A group moves whole, by its first workspace.
+            let dragged = find(id), whole = dragged == nil ? group(id).flatMap { g in store.all.first { $0.sidebarGroup === g } } : nil
+            guard let ws = dragged ?? whole else { return }
+            let row: SidebarOrder.Row?
             if let target {
-                if let at = store.all.firstIndex(where: { $0.id == target }) { store.move(ws, .drop(.workspace(at, indented: false), below: below)) }
-                else if let g = group(target), let first = store.all.firstIndex(where: { $0.sidebarGroup === g }) { store.move(ws, .drop(.header(first), below: below)) }
-            } else { store.move(ws, .drop(nil, below: below)) }
+                if let at = store.all.firstIndex(where: { $0.id == target }) { row = .workspace(at, indented: false) }
+                else if let g = group(target), let first = store.all.firstIndex(where: { $0.sidebarGroup === g }) { row = .header(first) }
+                else { return }
+            } else { row = nil }
+            store.move(ws, whole == nil ? .drop(row, below: below) : .dropGroup(row, below: below))
         }
     }
 

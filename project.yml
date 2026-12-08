@@ -77,6 +77,8 @@ targets:
         PRODUCT_NAME: Termspace
         SWIFT_VERSION: "6.0"
         GENERATE_INFOPLIST_FILE: YES
+        # The generated keys are added to this one: it holds the drag type's declaration.
+        INFOPLIST_FILE: Sources/App/Info.plist
         INFOPLIST_KEY_NSPrincipalClass: NSApplication
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.developer-tools

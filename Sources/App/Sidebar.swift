@@ -173,37 +173,47 @@ struct SidebarView: View {
     /// The colour a row shows: its own, else its group's.
     static func shownColor(of item: SidebarItem) -> WorkspaceColor? { item.color ?? item.group?.color }
 
-    /// What a dragged workspace row is carried as: a type of the app's own, seen by this process
-    /// only, so a row is dropped in a sidebar and nowhere else (a terminal takes only a tab, and
-    /// another app does not see it).
+    /// What a dragged workspace row or group header is carried as: a type of the app's own, so it
+    /// is dropped in a sidebar and nowhere else (a terminal takes only a tab, and no other app knows
+    /// the type). Declared in Info.plist: undeclared (0.5.1 to 0.6.9), `UTType(identifier)` is nil and
+    /// SwiftUI matches no drop target to the drag, so nothing could be dropped.
     static let dragType = UTType(exportedAs: "com.amaraa87.termspace.workspace")
-    /// The workspace being dragged, from whichever window. SwiftUI hands a drop its data only once
-    /// it is dropped, and a sidebar must know before that whether the row is one of its own (another
-    /// window's is refused, with no bar). Set when a drag starts, so while a drag of `dragType` is
-    /// over a sidebar it is that drag's.
+    /// The workspace or group being dragged, from whichever window. SwiftUI hands a drop its data
+    /// only once it is dropped, and a sidebar must know before that whether the item is one of its
+    /// own (another window's is refused, with no bar). Set when a drag starts, so while a drag of
+    /// `dragType` is over a sidebar it is that drag's.
     static var dragged: UUID?
-    /// What a row's drag carries: its id, under `dragType` alone.
+    /// What a row's or a header's drag carries: its id, under `dragType` alone. Visible to every
+    /// process: AppKit's drag pasteboard is the system's, and a process-only representation may not
+    /// reach it.
     static func dragItem(_ id: UUID) -> NSItemProvider {
         dragged = id
         let item = NSItemProvider()
-        item.registerDataRepresentation(forTypeIdentifier: dragType.identifier, visibility: .ownProcess) { done in
+        item.registerDataRepresentation(forTypeIdentifier: dragType.identifier, visibility: .all) { done in
             done(Data(id.uuidString.utf8), nil)
             return nil
         }
         return item
     }
-    /// Whether a dragged workspace can be dropped in this list: only one of its own, as a tab only in
-    /// its own workspace's strip (moving between windows is not built).
-    func accepts(id: UUID?) -> Bool { items.contains { $0.id == id } }
-    /// What a drop of the workspace `dragged` runs on a row or a header (`target` nil: the empty
-    /// space under the rows), with the pointer `y` points below the target's top edge: on its lower
-    /// half the workspace goes below. nil = refused (`accepts`). What the drop's delegate asks, so
-    /// the self-test asks it too.
+    /// Whether a dragged workspace or group can be dropped in this list: only one of its own, as a
+    /// tab only in its own workspace's strip (moving between windows is not built).
+    func accepts(id: UUID?) -> Bool { items.contains { $0.id == id || $0.group?.id == id } }
+    /// What a drop of the workspace or group `dragged` runs on a row or a header (`target` nil: the
+    /// empty space under the rows), with the pointer `y` points below the target's top edge: on its
+    /// lower half a workspace goes below. A group goes whole and never into a group: above another
+    /// group's header (either half), above or below a row in no group, or last; a row in a group and
+    /// its own header refuse it. nil = refused (`accepts`). What the drop's delegate asks, so the
+    /// self-test asks it too.
     func dropCommand(_ dragged: UUID?, on target: UUID?, y: CGFloat) -> SidebarCommand? {
         guard let dragged, accepts(id: dragged) else { return nil }
+        let row = items.first { $0.id == target }
         // The empty space has no halves; a target that is no workspace is a group's header.
-        let height = items.contains { $0.id == target } ? Self.rowHeight : Self.groupHeaderHeight
-        return .drop(dragged, on: target, below: target != nil && y > height / 2)
+        var below = target != nil && y > (row == nil ? Self.groupHeaderHeight : Self.rowHeight) / 2
+        if !items.contains(where: { $0.id == dragged }), let target {
+            guard row.map({ $0.group == nil }) ?? (target != dragged) else { return nil }
+            if row == nil { below = false }
+        }
+        return .drop(dragged, on: target, below: below)
     }
 
     /// The right-click menu of a workspace's row or of a group's header, from the items (empty for
@@ -407,9 +417,10 @@ struct SidebarView: View {
     /// group's dot in the glyph column when it has a colour (in line with a row's), its name where
     /// the rows' names start, and at the end the badge of the workspaces it hides. A click from its
     /// left edge to just before the name folds or unfolds; a double-click on the rest renames the
-    /// group, as on a row, and a single click there does nothing; right-click gives its menu. A
-    /// workspace dropped on its upper half goes just above the group, in none; on its lower half,
-    /// first in the group.
+    /// group, as on a row, and a single click there does nothing; right-click gives its menu; a drag
+    /// moves the group whole (`dropCommand`). A workspace dropped on its upper half goes just above
+    /// the group, in none; on its lower half, first in the group. Another group dropped on it goes
+    /// just above it.
     private func header(_ group: SidebarGroup) -> some View {
         let marks = headerMarks(group.id)
         return HStack(spacing: 0) {
@@ -442,6 +453,7 @@ struct SidebarView: View {
                                                     attention: marks.attention, working: marks.working))
         .accessibilityAddTraits(.isHeader)
         .contextMenu { menuItems(menu(of: group.id)) }
+        .onDrag { Self.dragItem(group.id) }
         .overlay { dropBar(group.id, intoGroup: true) }
         .onDrop(of: [Self.dragType], delegate: SidebarDrop(target: group.id, view: self, mark: $dropMark))
     }
@@ -498,9 +510,8 @@ struct SidebarView: View {
             .simultaneousGesture(TapGesture(count: 2).onEnded { beginRename(item.id) })
             // A drag moves the workspace in this window's list (`SidebarDrop`); a click, a
             // double-click and a right-click do what they did without it.
-            // ponytail: a group is not dragged, a row scrolled out of sight is not a target (no
-            // auto-scroll), and the 6 pt gaps between rows take no drop (the rows on either side do).
-            // The menus move a group and reach every place.
+            // ponytail: a row scrolled out of sight is not a target (no auto-scroll), and the 6 pt
+            // gaps between rows take no drop (the rows on either side do). The menus reach every place.
             .onDrag { Self.dragItem(item.id) }
             .accessibilityLabel(Self.accessibilityLabel(for: item))
             .accessibilityAddTraits(selected ? .isSelected : [])
@@ -555,8 +566,8 @@ struct SidebarView: View {
 }
 
 /// A drop on a workspace's row, a group's header or the empty space under the rows (`target` nil).
-/// Only a workspace of this list is taken, and which half of its target the pointer is in decides
-/// where it goes (`SidebarView.dropCommand`); the bar shows it.
+/// Only a workspace or a group of this list is taken, and which half of its target the pointer is
+/// in decides where it goes (`SidebarView.dropCommand`); the bar shows it.
 private struct SidebarDrop: DropDelegate {
     let target: UUID?
     let view: SidebarView

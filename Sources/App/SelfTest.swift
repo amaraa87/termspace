@@ -1,6 +1,7 @@
 import AppKit
 import Carbon
 import TerminalAdapter
+import UniformTypeIdentifiers
 
 /// Drives the real app the way a user would, without Accessibility or Screen Recording
 /// permission: synthetic key and mouse events go through the real event queue (key equivalents,
@@ -1496,15 +1497,15 @@ extension SelfTest {
 
         // Dragging, through what a drop runs: the command `dropCommand` gives for the pointer's
         // place, as the drop's delegate asks it (no test posts a drag: a posted one starts, but
-        // never reaches a drop target). [W1, Q] are the open group, P is in none, Q on screen. P on
+        // never reached a drop target; until 0.6.10 a real one did not either, its type undeclared,
+        // which `declared` below checks). [W1, Q] are the open group, P is in none, Q on screen. P on
         // W1's lower half joins the group just below W1, on Q's upper half just above Q; on the
         // header's upper half it leaves the group, above it; on its lower half it is first in it;
         // on the empty space it goes last, in none, which leaves the list as the Move items left
         // it. The pointer is 20 pt down for Q's upper half and the header's lower half, so a row
         // measured as a 28 pt header, or a header as a 52 pt row, lands on the other side.
         // Refused: a row of another window (an id that is not this list's stands for it: a sidebar
-        // asks only its own items), a header (headers are not dragged) and nothing. A drop on a row
-        // that went meanwhile moves nothing.
+        // asks only its own items) and nothing. A drop on a row that went meanwhile moves nothing.
         let drop = { (ws: WorkspaceController, on: UUID?, y: CGFloat) in if let command = view().dropCommand(ws.id, on: on, y: y) { view().act(command) } }
         drop(p, w1.id, 40)
         let belowW1 = letters() == ["W1", "P", "Q"] && p.sidebarGroup === fold
@@ -1533,18 +1534,41 @@ extension SelfTest {
         let movedFolded = letters() == ["P", "W1", "Q"] && fold?.collapsed == true
         if let fold { view().act(.step(fold.id, -1)); store.setCollapsed(false, of: fold) }
         let backLast = letters() == ["W1", "Q", "P"] && p.sidebarGroup == nil
+        // The group dragged by its header, whole: below P's row and above it again; with P in a
+        // group of its own, last, then onto P's header's lower half, which puts it above P's group
+        // (never into it). A row in a group (P's, and its own) and its own header refuse it. The
+        // second group is made by the store, so no name field opens.
+        let dropGroup = { (on: UUID?, y: CGFloat) in if let command = view().dropCommand(fold?.id, on: on, y: y) { view().act(command) } }
+        dropGroup(p.id, 40)
+        let groupBelowP = letters() == ["P", "W1", "Q"] && w1.sidebarGroup === fold && q.sidebarGroup === fold && p.sidebarGroup == nil
+        dropGroup(p.id, 10)
+        let groupAboveP = letters() == ["W1", "Q", "P"]
+        let other = store.move(p, .newGroup)
+        dropGroup(nil, 40)
+        let groupLast = letters() == ["P", "W1", "Q"]
+        dropGroup(other?.id, 20)
+        let groupAboveHeader = letters() == ["W1", "Q", "P"] && p.sidebarGroup === other && w1.sidebarGroup === fold && fold?.collapsed == false
+        let groupRefused = other != nil && [p.id, w1.id, q.id, fold?.id].allSatisfy { view().dropCommand(fold?.id, on: $0, y: 40) == nil }
+            && view().dropCommand(fold?.id, on: other?.id, y: 20) == fold.map { .drop($0.id, on: other?.id, below: false) }
+        if let other { store.ungroup(other) }
         let refused = view().dropCommand(p.id, on: w1.id, y: 10) == .drop(p.id, on: w1.id, below: false)
-            && [UUID(), fold?.id, nil].allSatisfy { view().dropCommand($0, on: w1.id, y: 10) == nil }
+            && [UUID(), nil].allSatisfy { view().dropCommand($0, on: w1.id, y: 10) == nil }
         view().act(.drop(UUID(), on: w1.id, below: false))
         drop(w1, UUID(), 10)
         let movedNothing = letters() == ["W1", "Q", "P"] && w1.sidebarGroup === fold && p.sidebarGroup == nil && store.current === q
-        // What a row's drag carries: one type, the app's own (a terminal takes only a tab's, and
-        // text it does not get), and the row it is.
-        let carried = SidebarView.dragItem(p.id).registeredTypeIdentifiers == ["com.amaraa87.termspace.workspace"] && SidebarView.dragged == p.id
-        check(names[7], belowW1 && aboveGroup && aboveQ && firstIn && dropFollowed && lastInNone && intoFolded && joinedFolded && movedFolded && backLast && refused && movedNothing && carried,
+        // What a row's or a header's drag carries: one type, the app's own (a terminal takes only a
+        // tab's, and text it does not get), and the item it is. The type is declared in the app's
+        // Info.plist, so it is known by its name: undeclared, SwiftUI took no drop of it at all.
+        let type = SidebarView.dragType.identifier, declared = UTType(type) != nil
+            && (Bundle.main.infoDictionary?["UTExportedTypeDeclarations"] as? [[String: Any]])?.contains { $0["UTTypeIdentifier"] as? String == type } == true
+        let carried = SidebarView.dragItem(p.id).registeredTypeIdentifiers == [type] && SidebarView.dragged == p.id
+            && fold.map { SidebarView.dragItem($0.id).registeredTypeIdentifiers == [type] && SidebarView.dragged == $0.id } == true && declared
+        check(names[7], belowW1 && aboveGroup && aboveQ && firstIn && dropFollowed && lastInNone && intoFolded && joinedFolded && movedFolded && backLast
+                && groupBelowP && groupAboveP && groupLast && groupAboveHeader && groupRefused && refused && movedNothing && carried,
               "below W1=\(belowW1) above the group=\(aboveGroup) above Q=\(aboveQ) first in the group=\(firstIn) menu and saved follow=\(dropFollowed) last in none=\(lastInNone) "
                 + "into a folded group opens it=\(intoFolded) by Group with=\(joinedFolded) moved whole stays folded=\(movedFolded) back=\(backLast) "
-                + "refused=\(refused) a drop that cannot land moved nothing=\(movedNothing) carried=\(carried) (\(SidebarView.dragItem(p.id).registeredTypeIdentifiers)) order \(letters()) rows \(view().rows)")
+                + "group below P=\(groupBelowP) above P=\(groupAboveP) last=\(groupLast) above another group's header=\(groupAboveHeader) group refused=\(groupRefused) "
+                + "refused=\(refused) a drop that cannot land moved nothing=\(movedNothing) carried=\(carried) declared=\(declared) (\(SidebarView.dragItem(p.id).registeredTypeIdentifiers)) order \(letters()) rows \(view().rows)")
         if let fold { store.ungroup(fold) }
         // Left as found: P's colour taken back, P and Q closed.
         store.setColor(nil, of: p)
