@@ -525,6 +525,8 @@ default); the run stops with a clear failure otherwise.
 
 ## Licences
 
+Termspace's own code is MIT-licensed: see `LICENSE`. The parts it builds on keep their own licences.
+
 Ghostty is MIT-licensed; adapted files say so in their header. Its zsh and bash shell-integration
 scripts are GPLv3 (they started as Kitty's); in the app two of them, `zsh/ghostty-integration` and
 `bash/ghostty.bash`, carry one added line each, marked as added. Third-party notices: see
