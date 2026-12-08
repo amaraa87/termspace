@@ -7,7 +7,7 @@ library. It is not an IDE.
 Download the signed, notarized app from [Releases](https://github.com/amaraa87/termspace/releases/latest);
 the website is https://amaraa87.github.io/termspace/ (its source is in `site/`).
 
-Status: version 0.6.8, usable day to day by its author; a release is signed with a Developer ID and
+Status: version 0.6.9, usable day to day by its author; a release is signed with a Developer ID and
 notarized by Apple (`scripts/package.sh --sign "Developer ID Application"`, then `xcrun notarytool submit … --wait`
 and `xcrun stapler staple` on the image). See `docs/architecture.md`
 for the design and its limits.
