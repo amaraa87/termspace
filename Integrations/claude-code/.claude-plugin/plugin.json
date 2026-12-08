@@ -1,7 +1,7 @@
 {
   "name": "termspace",
   "displayName": "Termspace",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Shows on a Termspace tab what Claude Code is doing in it: working, finished, or waiting for you.",
   "author": { "name": "Termspace" }
 }

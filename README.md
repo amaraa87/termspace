@@ -7,7 +7,7 @@ library. It is not an IDE.
 Download the signed, notarized app from [Releases](https://github.com/amaraa87/termspace/releases/latest);
 the website is https://amaraa87.github.io/termspace/ (its source is in `site/`).
 
-Status: version 0.6.7, usable day to day by its author; a release is signed with a Developer ID and
+Status: version 0.6.8, usable day to day by its author; a release is signed with a Developer ID and
 notarized by Apple (`scripts/package.sh --sign "Developer ID Application"`, then `xcrun notarytool submit … --wait`
 and `xcrun stapler staple` on the image). See `docs/architecture.md`
 for the design and its limits.
@@ -184,6 +184,9 @@ Shell → Install Claude Code Integration… copies the plugin to
 `~/Library/Application Support/com.amaraa87.termspace/claude-code` and shows the two steps that
 switch it on (two `claude plugin` commands, and one entry in `~/.claude/settings.json` for the
 status line), with buttons to copy each. Termspace never edits anything under `~/.claude` itself.
+After a Termspace release that raises the plugin's version, run `claude plugin update
+termspace@termspace` once and restart Claude Code: Claude Code runs the plugin's hooks from its own
+cached copy (`Integrations/claude-code/README.md`).
 
 ### Start Claude Here and Start Codex Here
 
@@ -530,4 +533,5 @@ Termspace's own code is MIT-licensed: see `LICENSE`. The parts it builds on keep
 Ghostty is MIT-licensed; adapted files say so in their header. Its zsh and bash shell-integration
 scripts are GPLv3 (they started as Kitty's); in the app two of them, `zsh/ghostty-integration` and
 `bash/ghostty.bash`, carry one added line each, marked as added. Third-party notices: see
-`docs/architecture.md` §7; the licence texts are in `ThirdParty/licenses/`.
+`docs/architecture.md` §7; the licence texts are in `ThirdParty/licenses/`, and the app carries
+them too (Settings › About › Licences).

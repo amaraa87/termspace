@@ -103,7 +103,10 @@ enum GitChanges {
         process.standardError = errors ? pipe : FileHandle.nullDevice
         process.standardInput = FileHandle.nullDevice
         do { try process.run() } catch { return nil }
-        let stop = DispatchWorkItem { if process.isRunning { kill(process.processIdentifier, SIGKILL) } }
+        // The whole process group: Process starts git as the leader of its own group, and a filter
+        // or helper git started holds the pipe open, so killing git alone left the read below waiting.
+        // shortcut: a child that leaves the group (setsid) still holds the pipe; read with a deadline if one ever does.
+        let stop = DispatchWorkItem { if process.isRunning { kill(-process.processIdentifier, SIGKILL) } }
         DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + timeout, execute: stop)
         var output = Data(), truncated = false
         let reader = pipe.fileHandleForReading

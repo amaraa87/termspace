@@ -49,6 +49,12 @@ with the right paths filled in.
 
 3. Start Claude Code in a Termspace tab (in a running session: `/reload-plugins`).
 
+After a Termspace update, Termspace refreshes the folder above by itself. That reaches the status
+line at once. Claude Code runs the hooks from its own copy under `~/.claude/plugins/cache`, one
+per version, so when a Termspace release raises this plugin's version (in
+`.claude-plugin/plugin.json`), run `claude plugin update termspace@termspace` once and restart
+Claude Code. Raise that version with every change to this folder.
+
 Step 1 alone gives the tab marks and notifications; step 2 alone gives the status bar.
 
 ## On a remote machine
@@ -125,7 +131,8 @@ and `TERMSPACE_STATUSLINE_CMD` from `env`. The copy in Application Support can b
   under a temporary name in that folder, `.<pid>.tmp` or `<session id>.beat.<pid>`, then renamed),
   and a window title `ESC ] 2;termspace;1;<model, context, cost, windows, name, folder> BEL` before
   each mark, or `termspace;1;end` at the end. No tokens, prompts or transcript text.
-- Nothing else. No network, no log, nothing under `~/.claude`.
+- Nothing else. No network, no log, nothing under `~/.claude` (Claude Code itself keeps its copy
+  of the installed plugin in `~/.claude/plugins/cache`).
 
 ## What is in the folder
 

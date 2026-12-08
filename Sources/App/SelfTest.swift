@@ -2088,10 +2088,14 @@ extension SelfTest {
         _ = save(windowImage(app.settingsWindow.window, surfaces: []), "about-pane.png")
         app.settingsWindow.select(was) // Settings opens again on the pane it had
         app.settingsWindow.window.close()
-        check("Termspace › About Termspace opens Settings on About, which shows the app's own version, build and copyright",
+        // The texts the About pane's Licences row shows are really in the app.
+        let notices = AboutPane.licences.map(\.lastPathComponent)
+        let carried = notices == ["LICENSE", "licenses"] && ["ghostty.txt", "gettext-libintl.txt", "freetype-FTL.txt", "simdutf.txt", "iterm2_themes.txt"]
+            .allSatisfy { FileManager.default.fileExists(atPath: AboutPane.licences[1].appendingPathComponent($0).path) }
+        check("Termspace › About Termspace opens Settings on About, which shows the app's own version, build and copyright, and the licence texts are in the app",
               shown && item?.title == "About Termspace" && facts.version == info["CFBundleShortVersionString"] as? String
-                && facts.build == info["CFBundleVersion"] as? String && facts.copyright.hasPrefix("© "),
-              "item=\(item?.title ?? "-") shown=\(shown) facts=\(facts)")
+                && facts.build == info["CFBundleVersion"] as? String && facts.copyright.hasPrefix("© ") && carried,
+              "item=\(item?.title ?? "-") shown=\(shown) facts=\(facts) notices=\(notices) carried=\(carried)")
     }
 
     /// The command palette: ⌘/, typing, arrows, Return, a row click, the search pill, Esc and a
@@ -3921,11 +3925,14 @@ extension SelfTest {
         guard let git = GitChanges.executable else { check("the Git panel lists a repository's changes and opens a diff", false, "no git on this Mac"); return }
         let repo = dir.appendingPathComponent("git-panel", isDirectory: true).path
         let ran = dir.appendingPathComponent("git-filter-ran").path
-        // A git run that outlasts its limit (a test-only alias that sleeps a second) is killed and
-        // said to be; a quick one is not. Off the main thread: the sleep holds the pipe for its second.
+        // A git run that outlasts its limit (a test-only alias whose shell sleeps, as a hung filter
+        // would) is killed and said to be, and returns soon after: the sleep, git's grandchild, holds
+        // the pipe and must die with git. A quick run is not killed. Off the main thread.
+        let started = Date()
         let (slow, quick) = await Task.detached {
-            (GitChanges.run(["-c", "alias.slowly=!sleep 1", "slowly"], in: "/", timeout: 0.2)?.timedOut, GitChanges.run(["--version"], in: "/")?.timedOut)
+            (GitChanges.run(["-c", "alias.slowly=!sleep 12", "slowly"], in: "/", timeout: 0.3)?.timedOut, GitChanges.run(["--version"], in: "/")?.timedOut)
         }.value
+        let slowEnded = Date().timeIntervalSince(started)
         // The new second line is long, so the side-by-side view has to scroll to its end.
         let longLine = "second line" + String(repeating: " long", count: 100)
         // Without the developer's own git settings (commit signing, global hooks would get in the way).
@@ -4008,7 +4015,7 @@ extension SelfTest {
         host.rootView.select(.session)
         app.testGitDirectory = nil
         check("the Git panel lists a repository's changes by area with their counts and opens a file's diff, side by side when wide enough and unified when not",
-              pure.isEmpty && cached && read && live && listed && diff && literal && !filterRan && slow == true && quick == false
+              pure.isEmpty && cached && read && live && listed && diff && literal && !filterRan && slow == true && quick == false && slowEnded < 6
                 && wide && unifiedFirst && unifiedEnd && split && reachesEnd && scrolledSplit && narrowFallback && again && !host.rootView.state.on("diff.split"),
               pure.joined(separator: "; ") + " made=\(made) live=\(live) branch=\(status?.branch ?? "-") files=\(files) listed=\(listed) diff=\(diff) literal=\(literal) filterRan=\(filterRan) slow=\(String(describing: slow)) quick=\(String(describing: quick))"
                 + " cached=\(cached ? "true" : "\(pairs)") wide=\(wide):\(Int(wideWidth)) unifiedFirst=\(unifiedFirst) unifiedEnd=\(unifiedEnd):\(Int(unifiedContent)) split=\(split) end=\(reachesEnd):\(scrolledSplit) (\(reach)) narrowFallback=\(narrowFallback) again=\(again)")

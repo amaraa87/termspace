@@ -331,7 +331,7 @@ The self-test's empty `ZDOTDIR` skips your rc files. With your real `~/.zshrc`, 
   - SPIRV-Cross (Apache-2.0)
   - simdutf, highway, wuffs (dual-licensed)
   - Dear ImGui and the iTerm2-Color-Schemes themes (MIT)
-- At each pin, collect the licence texts from `zig-pkg`, `pkg/` and `vendor/` into `ThirdParty/licenses/` (tracked; keep the hand-added `freetype-FTL.txt` and `gettext-libintl.txt`; it is a draft until checked, see its README) and show them under About → Acknowledgements.
+- At each pin, collect the licence texts from `zig-pkg`, `pkg/` and `vendor/` into `ThirdParty/licenses/` (tracked; keep the hand-added `freetype-FTL.txt` and `gettext-libintl.txt`; its README lists what is still unchecked). The app carries the folder and Settings › About shows it (Licences › Show in Finder).
 - **cmux** (GPL-3.0/BUSL-1.1) is a product reference only; copy no code from it.
 
 ## 8. Risks and open questions (ranked)

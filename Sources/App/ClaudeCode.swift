@@ -213,9 +213,11 @@ enum ClaudeCodeIntegration {
     static let marketplace = "termspace"
 
     /// Copies the plugin folder out of the app bundle to `<support>/claude-code`, replacing an
-    /// older copy, and returns where it is. Claude Code runs a plugin installed from a folder on
-    /// this Mac straight from that folder, so replacing the copy is also what updates the plugin
-    /// (a normal launch, not a test run, does that when the copy differs, see `needsUpdate`).
+    /// older copy, and returns where it is. That folder is the plugin's marketplace. Claude Code
+    /// installs from it into its own cache, one folder per plugin.json version, and runs the hooks
+    /// from there; the status line entry runs `statusline.sh` from this folder. So a replaced copy
+    /// updates the status line at once, and the hooks once plugin.json's version is raised and the
+    /// user runs `claude plugin update` (`updateCommand`). Raise the version with every change here.
     static func install(from bundled: URL, to support: URL) throws -> URL {
         let fm = FileManager.default
         let target = support.appendingPathComponent("claude-code", isDirectory: true)
@@ -233,11 +235,14 @@ enum ClaudeCodeIntegration {
     }
 
     /// Whether a copy the user installed earlier differs from the plugin in this app, file for
-    /// file. A normal launch (not a test run) then replaces it, so a fixed script reaches users
-    /// without anyone remembering to raise a version number. No copy installed = nothing to update.
+    /// file. A normal launch (not a test run) then replaces it (see `install` for what that does and
+    /// does not update). No copy installed = nothing to update.
     static func needsUpdate(bundled: URL, installed: URL) -> Bool {
         FileManager.default.fileExists(atPath: installed.path) && !FileManager.default.contentsEqual(atPath: bundled.path, andPath: installed.path)
     }
+
+    /// Brings Claude Code's installed copy of the plugin up to a newer plugin.json version.
+    static let updateCommand = "claude plugin update \(pluginID)"
 
     /// The two commands that register the folder with Claude Code and switch the plugin on, one
     /// per line, for the user to run in a terminal.
@@ -277,6 +282,10 @@ enum ClaudeCodeIntegration {
 
         3. Start Claude Code in a Termspace tab. In a session that is already running, type
            /reload-plugins instead.
+
+        After a Termspace update that changes the plugin, run this once, then restart Claude Code:
+
+        \(updateCommand)
 
         To remove it later: run the command below, delete the "statusLine" entry (or put your
         own command back), and delete TERMSPACE_STATUSLINE_CMD from "env".
@@ -328,8 +337,9 @@ enum ClaudeCodeIntegration {
                "the settings entry is valid JSON holding the quoted command: \(statusLineEntry(pluginAt: odd))")
         let text = instructions(pluginAt: odd)
         expect(text.contains(installCommands(pluginAt: odd)) && text.contains(statusLineEntry(pluginAt: odd))
-                && text.contains("claude plugin marketplace remove termspace") && text.contains("TERMSPACE_STATUSLINE_CMD"),
-               "the instructions hold the commands, the settings entry and how to remove it")
+                && text.contains("claude plugin marketplace remove termspace") && text.contains("TERMSPACE_STATUSLINE_CMD")
+                && text.contains("claude plugin update termspace@termspace"),
+               "the instructions hold the commands, the settings entry, how to update and how to remove it")
         try? fm.removeItem(at: tmp.appendingPathComponent("claude-check"))
         return failed
     }

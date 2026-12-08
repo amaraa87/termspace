@@ -74,12 +74,16 @@ if printf '%s' "$entitlements" | grep -q "get-task-allow"; then echo "the debugg
 [ "$(plutil -p "$APP/Contents/Info.plist" | grep -c UsageDescription)" -ge 13 ] || { echo "usage descriptions are missing from Info.plist" >&2; exit 1; }
 [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Contents/Info.plist")" = "com.amaraa87.termspace" ] || { echo "wrong bundle identifier" >&2; exit 1; }
 [ "$(ls "$APP/Contents/MacOS")" = "Termspace" ] || { echo "unexpected files beside the executable" >&2; exit 1; }
+for notice in licenses/ghostty.txt licenses/gettext-libintl.txt licenses/freetype-FTL.txt LICENSE; do
+  [ -s "$APP/Contents/Resources/$notice" ] || { echo "licence text missing from the app: $notice" >&2; exit 1; }
+done
 
 ln -s /Applications "$STAGE/Applications"
 rm -f "$DMG"
-hdiutil create -volname Termspace -srcfolder "$STAGE" -fs HFS+ -format UDZO -imagekey zlib-level=9 -ov "$DMG" >/dev/null 2>&1
+# Their own error output shows (set -e stops the script at a failure, and the trap removes the stage).
+hdiutil create -volname Termspace -srcfolder "$STAGE" -fs HFS+ -format UDZO -imagekey zlib-level=9 -ov "$DMG" >/dev/null
 [ -z "$IDENTITY" ] || codesign --sign "$IDENTITY" --timestamp "$DMG"
-hdiutil verify "$DMG" >/dev/null 2>&1
+hdiutil verify "$DMG" >/dev/null
 hdiutil attach -nobrowse -readonly -mountpoint "$MNT" "$DMG" >/dev/null
 codesign --verify --deep --strict "$MNT/Termspace.app"
 [ -L "$MNT/Applications" ] || { echo "the image has no Applications link" >&2; exit 1; }

@@ -222,9 +222,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         // Every terminal learns this folder (TERMSPACE_STATUS_DIR) and its own tab id. It is
         // emptied at each launch.
         statusFolder = StatusFolder(base: supportFolder.appendingPathComponent("claude-status"))
-        // A plugin copy the user installed earlier follows the app: Claude Code runs it from
-        // that folder, so replacing it when it differs is how an app update reaches it. Not in
-        // test runs: there only the Install command copies.
+        // A plugin copy the user installed earlier follows the app. That reaches the status line at
+        // once; the hooks run from Claude Code's cache and follow at `claude plugin update`, once
+        // plugin.json's version is raised (ClaudeCodeIntegration.install). Not in test runs: there
+        // only the Install command copies.
         let bundledPlugin = Bundle.main.resourceURL!.appendingPathComponent("claude-code")
         if !headless, ClaudeCodeIntegration.needsUpdate(bundled: bundledPlugin, installed: supportFolder.appendingPathComponent("claude-code")) {
             do { _ = try ClaudeCodeIntegration.install(from: bundledPlugin, to: supportFolder) }

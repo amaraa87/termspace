@@ -428,6 +428,14 @@ struct AboutPane: View {
     let chrome: ChromeColors
     static let author = "Amarsanaa Jargal"
     static let site = URL(string: "https://amaraa87.github.io/termspace/")!
+    /// The licence texts the app carries, both copied in by project.yml: Termspace's own (LICENSE) and
+    /// those of everything it is built from (ThirdParty/licenses). Empty when the bundle lacks them.
+    static var licences: [URL] {
+        [Bundle.main.url(forResource: "LICENSE", withExtension: nil), Bundle.main.url(forResource: "licenses", withExtension: nil)].compactMap { $0 }
+    }
+    /// The FreeType line is the credit its licence (the FTL) asks for; the year is that of the FreeType in this build (2.13.2).
+    static let notice = "Termspace is MIT-licensed. Terminals are drawn by Ghostty (MIT licence). "
+        + "Portions of this software are copyright © 2023 The FreeType Project (www.freetype.org). All rights reserved."
 
     /// Version, build and copyright as the bundle has them ("?" for a key that is missing).
     static func facts(_ bundle: Bundle = .main) -> (version: String, build: String, copyright: String) {
@@ -443,12 +451,16 @@ struct AboutPane: View {
                 Text("Termspace").font(.system(size: 22, weight: .semibold)).foregroundStyle(text)
                 Text("A native macOS workspace for AI coding agents, shells and SSH.").font(.system(size: 12)).foregroundStyle(muted)
             }
-            SettingsSection(footer: "Terminals are drawn by Ghostty (MIT licence). Licences of the parts Termspace ships with are in its README.", chrome: chrome) {
+            SettingsSection(footer: Self.notice, chrome: chrome) {
                 SettingsRow("Version", chrome: chrome) { Text(facts.version).foregroundStyle(text).textSelection(.enabled) }
                 SettingsRow("Build", chrome: chrome) { Text(facts.build).foregroundStyle(text).textSelection(.enabled) }
                 SettingsRow("Author", chrome: chrome) { Text(Self.author).foregroundStyle(text) }
                 SettingsRow("Copyright", chrome: chrome) { Text(facts.copyright).foregroundStyle(text) }
                 SettingsRow("Website", chrome: chrome) { Link("amaraa87.github.io/termspace", destination: Self.site) }
+                SettingsRow("Licences", chrome: chrome) {
+                    Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting(Self.licences) }
+                        .disabled(Self.licences.isEmpty)
+                }
             }
         }
     }
