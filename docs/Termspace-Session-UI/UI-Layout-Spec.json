@@ -1,0 +1,48 @@
+{
+  "units": "macOS points; illustrative starting values; adapt to window and accessibility",
+  "window": {
+    "width": 1680,
+    "height": 1050
+  },
+  "topToolbarHeight": 52,
+  "bottomBarHeight": 36,
+  "sidebar": {
+    "defaultWidth": 224,
+    "hideable": true
+  },
+  "inspector": {
+    "sessionWidth": 392,
+    "toolsWidth": 456,
+    "gitExpandedWidth": 568,
+    "resizable": true,
+    "tabs": [
+      "Session",
+      "Git",
+      "Tools"
+    ]
+  },
+  "center": {
+    "tabStripHeight": 40,
+    "paneHeaderHeight": 32,
+    "gutter": 8,
+    "paneContentPadding": 12
+  },
+  "typography": {
+    "interfacePt": 13,
+    "secondaryPt": 12,
+    "terminalPt": 13,
+    "monospacedDigits": true
+  },
+  "controls": {
+    "rowHeight": 32,
+    "sectionPadding": 12,
+    "iconSize": 16,
+    "separatorWidth": 1
+  },
+  "defaults": {
+    "theme": "frost",
+    "appearance": "system",
+    "inspectorFollowsFocusedTerminal": true
+  },
+  "note": "Screen samples are design references; written context defines actual data/interaction rules."
+}

@@ -1,0 +1,12 @@
+{
+  "name": "termspace",
+  "description": "The Claude Code plugin that ships inside the Termspace app.",
+  "owner": { "name": "Termspace" },
+  "plugins": [
+    {
+      "name": "termspace",
+      "source": "./",
+      "description": "Shows on a Termspace tab what Claude Code is doing in it: working, finished, or waiting for you."
+    }
+  ]
+}

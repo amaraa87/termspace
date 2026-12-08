@@ -1,0 +1,203 @@
+{
+  "schemaVersion": 1,
+  "previewOnly": true,
+  "warning": "Fictional design/test state. These are Termspace-normalized fields, not a provider API schema. Never use as production fallbacks.",
+  "observedAt": "2026-11-12T01:15:00Z",
+  "selection": {
+    "followsFocus": true,
+    "pinned": false,
+    "identity": {
+      "machineID": "demo-mac-m4",
+      "terminalID": "demo-terminal-1",
+      "provider": "claude",
+      "runtimeID": "demo-runtime-1",
+      "sessionID": "demo-session-main",
+      "agentID": null,
+      "accountProfileID": "demo-profile-A"
+    }
+  },
+  "session": {
+    "identity": {
+      "machineID": "demo-mac-m4",
+      "terminalID": "demo-terminal-1",
+      "provider": "claude",
+      "runtimeID": "demo-runtime-1",
+      "sessionID": "demo-session-main",
+      "agentID": null,
+      "accountProfileID": "demo-profile-A"
+    },
+    "displayName": "Claude Code",
+    "modelLabel": "Opus",
+    "cwd": "/demo/example-project",
+    "activity": "runningTests",
+    "runtimeElapsedMs": 768000,
+    "sourceHealth": "available"
+  },
+  "context": {
+    "usedTokens": 74000,
+    "capacityTokens": 200000,
+    "usedPercentage": 37,
+    "semantics": "current-context snapshot",
+    "availability": "available"
+  },
+  "cumulativeMainTokens": {
+    "inputUncached": 9900,
+    "output": 24200,
+    "cacheRead": 84300,
+    "cacheWrite": 10200,
+    "totalIncludingCache": 128600,
+    "scope": "mainOnly",
+    "aggregation": "exclusive categories; deduplicated cumulative totals",
+    "availability": "available"
+  },
+  "cumulativeTokensIncludingSubagents": null,
+  "accountLimits": {
+    "scope": "providerAccount",
+    "accountProfileID": "demo-profile-A",
+    "windows": [
+      {
+        "label": "5h limit",
+        "usedPercentage": 26,
+        "resetAt": "2026-11-12T03:00:00Z"
+      },
+      {
+        "label": "7d limit",
+        "usedPercentage": 48,
+        "resetAt": "2026-11-16T01:00:00Z"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "id": "step-1",
+      "title": "Inspect code",
+      "state": "completed"
+    },
+    {
+      "id": "step-2",
+      "title": "Implement UI",
+      "state": "completed"
+    },
+    {
+      "id": "step-3",
+      "title": "Run tests",
+      "state": "inProgress"
+    },
+    {
+      "id": "step-4",
+      "title": "Review changes",
+      "state": "pending"
+    }
+  ],
+  "subagents": [
+    {
+      "id": "demo-explorer",
+      "parentID": "demo-session-main",
+      "name": "Explorer",
+      "state": "completed",
+      "reportedTokenCount": 7600,
+      "reportedTokenMeaning": "provider display count; not assumed cumulative billing",
+      "contextCapacity": null,
+      "contextPercentage": null,
+      "terminalID": null
+    },
+    {
+      "id": "demo-tester",
+      "parentID": "demo-session-main",
+      "name": "Tester",
+      "state": "running",
+      "reportedTokenCount": 26000,
+      "reportedTokenMeaning": "compatible current-context count in this fixture",
+      "contextCapacity": 200000,
+      "contextPercentage": 13,
+      "terminalID": null
+    }
+  ],
+  "git": {
+    "repositoryID": "demo-example-project",
+    "worktreePath": "/demo/example-project",
+    "branch": "feat/session-ui",
+    "uniqueFilesChanged": 4,
+    "linesAdded": 126,
+    "linesRemoved": 24,
+    "files": [
+      {
+        "path": "StatusBarView.swift",
+        "group": "staged",
+        "added": 24,
+        "removed": 8
+      },
+      {
+        "path": "SessionInspectorView.swift",
+        "group": "unstaged",
+        "added": 54,
+        "removed": 6
+      },
+      {
+        "path": "SessionStore.swift",
+        "group": "unstaged",
+        "added": 30,
+        "removed": 10
+      },
+      {
+        "path": "SessionStoreTests.swift",
+        "group": "unstaged",
+        "added": 18,
+        "removed": 0
+      }
+    ]
+  },
+  "tools": {
+    "skillsAvailableCount": 8,
+    "skillsUsedCount": 2,
+    "skills": [
+      {
+        "name": "swiftui-layout",
+        "state": "used",
+        "attributedTokens": 24100,
+        "attributionMeaning": "request-associated subset; already included in session total",
+        "source": "demo-local-telemetry"
+      },
+      {
+        "name": "ui-testing",
+        "state": "used",
+        "attributedTokens": null,
+        "availability": "notReported"
+      }
+    ],
+    "plugins": [
+      {
+        "name": "native-ui",
+        "state": "enabled",
+        "evidence": "configuration",
+        "observedUsed": null
+      },
+      {
+        "name": "test-tools",
+        "state": "enabled",
+        "evidence": "configuration",
+        "observedUsed": null
+      }
+    ],
+    "mcpServers": [
+      {
+        "name": "GitHub",
+        "state": "connected",
+        "observedToolCount": 24,
+        "lastCallSecondsAgo": 40
+      },
+      {
+        "name": "Playwright",
+        "state": "connected",
+        "observedToolCount": 22,
+        "lastCallSecondsAgo": 120
+      },
+      {
+        "name": "Context7",
+        "state": "connected",
+        "observedToolCount": 2,
+        "lastCallSecondsAgo": 360
+      }
+    ]
+  }
+}

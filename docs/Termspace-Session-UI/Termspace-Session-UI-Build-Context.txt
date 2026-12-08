@@ -1,0 +1,746 @@
+TERMSPACE — AI SESSION INSPECTOR AND STATUS BAR
+Implementation and visual brief for the AI already building Termspace
+Revision: 2026-11-12
+
+1. CONTINUE THE EXISTING PROJECT
+
+Extend the current Termspace implementation. Inspect its repository instructions,
+architecture, terminal lifecycle, theme manager and work already in progress
+before editing. Adapt the existing components rather than rebuilding the app.
+
+Termspace is a lightweight native macOS terminal workspace using Ghostty.
+Its interface has workspaces, draggable terminal tabs, horizontal/vertical
+splits, resizable panes, movable sidebars, saved layouts, a command palette
+and configurable shortcuts. Keep these working during the extension.
+
+The user wants a closer connection between the app interface and AI terminals.
+Add native session information outside the terminal, a right inspector, usage
+information, Git review, subagents, task steps, skills, plugins and MCP status.
+Claude Code is the first detailed integration; preserve a provider-neutral
+architecture for Codex, other CLIs, SSH and ordinary shells.
+
+Deliver real integration plus polished native UI. Do not replace interactive
+terminal sessions with chat panels or a headless SDK workflow. A read-only Git
+diff is part of this extension; a full IDE remains outside the product scope.
+
+2. VISUAL REFERENCES
+
+01-Session-Inspector.png: main workspace, session widgets and native footer.
+02-Git-Review.png: expanded Git inspector and read-only unified diff.
+03-Session-Tools.png: skills, attributed tokens, plugins and MCP servers.
+
+These are generated visual targets, not screenshots of an implemented build.
+All numbers, names, source files, model labels and CLI output inside them are
+illustrative. They are not evidence that those tests or integrations have run.
+Use this written brief for behavior, data definitions and architecture. Do not
+copy accidental version numbers, terminal messages, inconsistent branch labels
+or incidental code from the images.
+
+3. LAYOUT AND NATIVE DESIGN
+
+Desktop target: approximately 1680 x 1050 points; also support smaller windows.
+
+- Top toolbar: 52 pt, workspace picker, command search and layout controls.
+- Left workspace sidebar: about 224 pt, resizable and hideable.
+- Central area: real Ghostty terminals with compact tabs and pane headers.
+- Right inspector: Session about 392 pt, Tools about 456 pt, Git about 568 pt;
+  resizable, and Git review may expand wider when space permits. Tabs: Session,
+  Git, Tools.
+- Bottom native status bar: 36 pt high, outside all terminal PTYs.
+
+Use SwiftUI/AppKit and the existing native rendering architecture. Use SF Pro
+for controls and SF Mono or the selected terminal font for terminal and diff
+content. Start with 12–13 pt UI text, 13 pt terminal/diff text and 11–12 pt
+secondary labels; support accessibility and user scaling. Use 8 pt spacing
+increments, roughly 12 pt section padding, 32 pt rows and restrained corners.
+
+Use solid dark surfaces and 1 pt separators. Small groups are acceptable;
+avoid turning every metric into a large card. Keep most space for terminals.
+Use blue for focus, cyan for secondary highlights, green for success, amber
+for attention and red for failures. Always pair status color with text or an
+icon. Avoid decorative neon, heavy glass, oversized gauges and fake charts.
+The glass treatment belongs mainly to the branded app icon.
+
+At smaller widths, collapse the left sidebar into a compact rail and allow the
+right inspector to become a temporary drawer. Preserve terminal sessions when
+layout changes. Do not automatically close or respawn panes to make room.
+Remember right tab, width, visibility and section expansion per workspace.
+Allow Session widgets to be collapsed, reordered and hidden; remember their
+order. Existing sidebar placement preferences should continue to work.
+
+4. USE THE ESTABLISHED THEMES
+
+Default family: Frost. Appearance: System, Light or Dark.
+Violet remains an optional family. The icon does not change with each theme.
+Reuse the existing Termspace-Colors.json instead of scattering color literals.
+That JSON is authoritative when present in the project. Core tokens:
+
+Role                 Frost dark    Frost light
+Background           #0B1220       #F5F8FE
+Sidebar              #0E1828       #EBF1FA
+Surface              #111C2E       #FFFFFF
+Elevated             #19273D       #E7EFFB
+Border               #26364D       #CDD9EB
+Active surface       #1D3353       #DFEAFE
+Primary text         #EAF2FF       #17263C
+Muted text           #9AAEC7       #52657F
+Accent blue          #6EA8FF       #2F63D8
+Secondary cyan       #65D9F4       #007E98
+On-accent text       #07111F       #FFFFFF
+
+Terminal background equals Background in every theme: a pane and its terminal
+sit on the window background; pane headers use Surface (Elevated when focused),
+selected rows and tabs use Active surface with a 1 pt accent border.
+
+5. SESSION SELECTION AND DATA SCOPE
+
+By default, the inspector and bottom bar follow the focused terminal. The
+header must identify the provider, session and machine being inspected. Add a
+pin control so a user can inspect one session while interacting with another.
+Pinned mode needs an obvious label and an Unpin action; otherwise it is easy
+to mistake another session's token count for the active one.
+
+Scope every event using machine identity, terminal instance, provider runtime,
+session ID and optional agent ID. Scope Git to an exact repository/worktree.
+Scope account limits to a provider account/profile when identity is actually
+known. Never merge data based only on tab title or working directory.
+
+Switching from Claude to Codex must show that Codex session's capabilities,
+not leftover Claude numbers. An ordinary shell or uninstrumented SSH pane
+shows useful directory, machine and Git information and a quiet message that
+AI session metrics are unavailable. Switching focus must not send input to
+the terminal. An inspector click should not steal terminal focus unless the
+user explicitly requests it.
+
+6. BUILT-IN BOTTOM SESSION BAR
+
+The user's Claude terminal already has a bottom status line. Build native
+controls that display the useful session information in Termspace's footer.
+This is a structured-data integration, not a screenshot crop of terminal rows.
+
+Recommended left-to-right content:
+- Exact current branch/worktree.
+- Provider and model.
+- Explicit activity: Working, Running tests, Waiting for input, Idle or Error.
+- Context percentage with a slim meter.
+- Elapsed active session time, with a clear definition in the tooltip.
+- Connected MCP count, if observed.
+- Local/remote machine.
+
+Each segment opens the relevant inspector tab or detail popover. Model and
+branch segments are informational/navigation controls unless a real switching
+workflow is separately implemented. Never silently send a model command,
+checkout command or approval to an agent when a segment is clicked.
+
+At narrow widths, preserve session identity, attention state and context; put
+secondary segments in an overflow menu. Use monospaced digits for meters.
+The native bar should remain visible when the agent redraws its terminal.
+
+Preserve the user's existing Claude status-line configuration. Provide a
+reversible adapter that can forward structured input to Termspace while
+preserving the original command's output and behavior. Avoid duplicate
+configuration keys or extra stdout. Expose Native / Terminal / Both display
+preferences where supported. Do not strip or hide terminal lines by guessing
+their screen coordinates. If the installed provider cannot suppress its own
+footer cleanly, retain it and document that limitation.
+
+7. SESSION TAB — COMPACT WIDGETS
+
+A. Usage
+Show three clearly different kinds of information:
+
+- Current context usage: provider-reported used percentage and capacity, when
+  available. Example fixture: 37%, 74k / 200k. This is a snapshot.
+- Session token usage: cumulative reported usage, with input, output and cache
+  components available in an expansion. Define whether totals include cache
+  reads/writes. Do not manufacture cumulative totals by adding context snapshots.
+- Account/plan limits: reported rolling-window usage and reset time. Label
+  account scope; a 5-hour or 7-day limit is not the current session's context.
+
+For cumulative usage, default to Main only, with an optional Include subagents
+scope when aggregation is supported. Keep auxiliary requests distinct. Never
+sum the same request twice through metrics, events and child-agent summaries.
+Treat cached tokens according to the actual source schema, which can differ
+between providers. A decreasing context percentage after compaction must not
+make cumulative session usage decrease.
+
+Only show cost if a source reports it; label estimates as estimated. Cost is
+not automatically a user's subscription bill. Never infer remaining plan quota
+from session tokens. Show reset times in the user's local timezone, with the
+timezone available in a tooltip. Clamp meter geometry safely without hiding
+the underlying reported value if an unusual value needs explanation.
+
+B. Steps
+Show the current task plan as compact rows with title, status and optional
+elapsed time. States: pending, inProgress, waitingForUser, blocked, completed,
+failed and cancelled. Example: Inspect code [done], Implement UI [done],
+Run tests [in progress], Review changes [pending]. Show '2 of 4 complete'.
+
+Use explicit task updates or structured plan signals. Do not invent a plan,
+completion percentage, hidden reasoning or status from the tone of terminal
+prose. A tool start can support 'Running tool' but not prove 'Implementation
+is 80% complete'. Preserve failed/cancelled steps and distinguish a turn ending
+from the overall project being finished. If no plan is exposed, show current
+activity and 'No reported plan'. Manual user steps, if supported, must be
+clearly labeled as manual.
+
+C. Subagents
+Show the selected parent session's agent hierarchy with name, short task,
+model if reported, state, elapsed time, latest activity and reported tokens.
+Show each child's context percentage only when a compatible current-context
+count and capacity are reported. Never reuse the parent's context denominator
+by default or treat every lifetime token count as current context occupancy.
+
+Identify children by stable IDs; support nested children and agent resumes.
+Differentiate running, awaiting input, finished turn, completed task, failed
+and cancelled where the source makes that distinction. Clicking a row opens
+agent details; offer Focus terminal only when that agent has a real terminal.
+An internal Claude subagent does not automatically have its own PTY. Show
+empty and unsupported states without pretending telemetry is complete.
+
+D. Changes summary
+Show branch, worktree, changed-file count and added/removed lines for the
+selected repository. 'Open diff' switches to Git. Multiple sessions can share
+a worktree: these are repository changes, not proof that one agent wrote them.
+
+E. Integrations summary
+Show compact counts and links into Tools: skills used, plugins enabled and
+MCP servers observed connected. The counts must use those exact meanings.
+
+8. GIT TAB — BRANCH AND READ-ONLY DIFF
+
+Provide repository and worktree identification, branch or detached HEAD state,
+and upstream/ahead/behind when safely available. Separate Staged, Unstaged
+and Untracked changes and handle a file appearing in both staged and unstaged
+sections without inflating the unique-file count.
+
+Selecting a file opens a read-only unified diff, with optional split comparison
+when enough width is available. Show the comparison explicitly: staged =
+HEAD versus index; unstaged = index versus working tree. Use accurate old/new
+line numbers, restrained insertion/deletion backgrounds, next/previous hunk
+controls and an Expand review action. Keep focus and scroll independent of
+the terminal. Remember the selected file per worktree.
+
+Handle renames, deletions, binary files, large diffs and untracked previews.
+Use an appropriate empty state outside a Git repository. Do not infer an
+upstream status if there is no upstream. A subagent in another worktree needs
+its own branch and changes; show 'Inspecting agent worktree' if scope changes.
+
+This extension starts with review capabilities. Do not add automatic staging,
+discarding, commits, pushes or checkout behavior as incidental UI shortcuts.
+Use Git through argument arrays and robust path parsing. Do not interpolate
+filenames into shell commands or run arbitrary Git aliases/hooks to display
+changes. Keep Git operations off the main UI thread and cache repeated reads.
+
+9. TOOLS TAB — SKILLS, PLUGINS AND MCP
+
+Search and filter within this session's tools, with expandable detail rows.
+
+Skills:
+- Show name, source (built-in/user/project/plugin) and supported state.
+- Distinguish available, invoked/used, confirmed content load and active
+  attribution. Discovering a SKILL.md does not prove it was loaded or used.
+- Show observed uses, last use and attributed tokens/cost when source data
+  supports them. Default to 'Not reported' when unavailable.
+- 'Attributed tokens' means usage on associated requests; it is not an exact
+  measurement of the skill document's footprint in the context window.
+- Skill and plugin attribution can overlap. Explain that these are breakdowns
+  of session usage, not amounts to add on top of the session total.
+
+Plugins:
+- Show source/name/version when known, enabled state and session-relevant
+  components. Keep installed, enabled and observed-used states distinct.
+- Do not flatten plugins, their skills and their MCP servers into duplicate
+  connected-plugin counts. Allow a plugin row to reveal its components.
+
+MCP:
+- List server identity, source plugin if any, observed connection state,
+  exposed tool count, recent use and failures when available.
+- States: configured, connected, connecting, needsAuthentication,
+  disconnected, failed and unknown.
+- 'Configured' is not proof of a live connection. A successful call proves
+  recent use, not indefinite health. Do not open a second MCP client merely
+  to present the agent's own connection as healthy.
+- When real MCP request attribution is available, label it accurately. It is
+  usage associated with requests consuming a tool result, not necessarily
+  exact tokens in that result alone.
+- Show fresh/stale/unsupported/redacted states and keep credentials hidden.
+
+Use text labels plus consistent 14–16 pt outline icons. Prefer the existing
+icon system or SF Symbols, matched weight and optical size. Suggested motifs:
+terminal, gauge/chart, branch, checklist, connected nodes for subagents,
+sparkle/book for skills, puzzle for plugins, plug/cube for MCP and clock.
+Verify symbol availability against the deployment target and provide fallbacks.
+Avoid emoji icons, mixed visual styles and decorative provider-logo guesses.
+
+10. INTEGRATION STRATEGY AND VERIFIED DOCUMENTATION
+
+Research the installed Claude CLI version before choosing fields. Add a
+capability check; do not assume every machine or account supports the newest
+documentation. Keep provider payload decoding in an adapter, not UI views.
+
+Verified Claude sources as of this brief:
+
+- Status-line input provides session identity, model, current context, duration
+  and estimated cost. Some configurations expose account limit windows.
+  Newer supported versions also expose subagent row data. These fields are
+  optional/version-dependent. Context snapshots are not cumulative usage.
+  https://code.claude.com/docs/en/statusline
+
+- Hooks can observe session/tool/notification/subagent/task events. Observe
+  starts, stops and explicit task changes, while preserving the difference
+  between a response ending and work being complete. InstructionsLoaded
+  observes instruction files; it is not a universal skills-loaded event.
+  https://code.claude.com/docs/en/hooks
+
+- OpenTelemetry offers token categories and request attribution for skills,
+  plugins, agents and MCP where emitted. Some names are redacted by default.
+  Attribution associates usage with a request; it does not isolate the token
+  length of every skill or tool document. Enable only metadata necessary for
+  this feature and preserve source redaction. Do not collect raw API bodies.
+  https://code.claude.com/docs/en/monitoring-usage
+
+- Skills and plugins have distinct definitions, scopes and components; MCP
+  has separate configuration, discovery and runtime states.
+  https://code.claude.com/docs/en/skills
+  https://code.claude.com/docs/en/plugins-reference
+  https://code.claude.com/docs/en/mcp
+
+Proposed implementation:
+1. Add a provider-neutral session store and typed capabilities.
+2. Feed it from a local Claude status-line adapter and observational hooks.
+3. Add local telemetry collection only for fields the first sources lack,
+   especially cumulative and attributed usage. Use documented metadata/events.
+4. Use source-provided task and skill activation signals when supported.
+5. Read configuration only for what it proves: configured capabilities.
+6. If a documented source is insufficient, explicitly mark that capability as
+   unsupported or partial. Any optional transcript parser must be bounded,
+   versioned and clearly lower confidence; never scrape raw terminal rows.
+
+Use a private local IPC channel for bridge events. If an OTLP receiver requires
+a loopback port, keep it local, validate its source and isolate it from generic
+network access. Status-line/hook forwarding must be fast and fail open for
+the CLI: telemetry failure must not block typing, approvals or agent work.
+Never emit permission decisions or extra instructions from observational hooks.
+
+Keep a reversible installation record and remove only the adapter's own entries
+on uninstall. Respect user/managed Claude configuration and existing hooks.
+For SSH sessions, the remote source must be explicitly instrumented and mapped
+to the remote machine/session. Forward metadata through SSH; until available,
+show Remote telemetry unavailable. Do not read local files as remote truth.
+
+For Codex and other providers, implement their own documented adapter when
+available. Do not reuse Claude field names or promise feature parity by default.
+
+11. NORMALIZED DATA AND STATE
+
+Define typed records along these lines, adapted to the current codebase:
+
+- SessionIdentity: machineID, terminalID, provider, runtimeID, sessionID,
+  optional accountProfileID and agentID.
+- SessionSnapshot: model, cwd, explicit activity, turn state, capability map,
+  last event time and source health.
+- ContextUsage: used/capacity/percentage, observedAt and source definition.
+- TokenUsage: input/output/cacheRead/cacheWrite, main/subagent/auxiliary scope,
+  cumulative or delta semantics, coverageStart and aggregation boundaries.
+- AccountLimit: account scope, window, percentage, resetAt, observedAt.
+- AgentNode: stable parent/child identities, task, state, compatible usage.
+- TaskStep: stable ID, title, state, ordering and last change.
+- IntegrationRecord: type, source, configuration state, observed state,
+  attributed usage, redaction status and latest observation.
+- RepositorySnapshot: machine/worktree, branch, file status and diff source.
+
+Attach source, timestamp, freshness and availability to each metric. Null,
+unavailable and zero are different. Proposed availability labels: available,
+notReported, unsupported, disabled, redacted, disconnected and stale.
+
+Use a versioned event envelope with stable eventID/sequence, timestamp,
+session identity, source, event type and payload. Deduplicate, handle replay,
+resume, late events and cumulative counter resets. Do not let a late packet
+overwrite a newer session or revive a completed agent incorrectly. Reset
+turn-scoped activity on a new turn without deleting session-level history.
+
+Normalize cumulative and delta metrics separately. Never add each export of
+a cumulative counter as if it were a fresh delta. Deduplicate shared metrics
+observed through more than one channel. Document how redacted names are grouped
+so distinct unknown skills are not falsely identified as one named skill.
+
+12. PERFORMANCE AND RELIABILITY
+
+Keep Ghostty rendering independent from inspector update work. Decode events,
+query Git and aggregate metrics off the main thread. Batch high-frequency
+updates and only publish changed view state. Refresh elapsed labels at a modest
+rate while visible; avoid full view redraws for every incoming token.
+
+Use bounded queues, event retention and logs. Observe the selected repository
+with debounced filesystem changes and an occasional fallback refresh, not
+constant full-tree scans or repeated external processes on every keystroke.
+No extra model calls are needed to animate the interface or classify progress.
+
+Measure with 4, 8 and 12 active terminal sessions. Compare terminal input,
+output responsiveness, switching, memory and idle CPU with the inspector
+enabled/disabled. Set regression budgets after measuring the current app.
+Do not advertise faster-than-cmux results without reproducible measurements.
+
+13. STATES, ACCESSIBILITY AND VALIDATION
+
+Design and verify:
+- Live, idle, waiting-for-user, failed and disconnected sessions.
+- No session, ordinary shell, unsupported provider and remote telemetry absent.
+- First API response not received, missing quota, stale quota and redacted names.
+- No steps, multiple/nested subagents, agent resume and cancelled tasks.
+- No Git repo, detached HEAD, shared worktree and separate agent worktree.
+- Main versus child token aggregation and context compaction.
+- Light/dark/Violet themes, narrow windows and larger text sizes.
+- Keyboard traversal, VoiceOver labels, non-color status cues and reduced motion.
+
+Acceptance scenarios:
+1. Focus Claude A, then Claude B, then a shell: footer and inspector track the
+   correct identity with no leaked metrics; pin/unpin behaves explicitly.
+2. At 37% context and a separate 128.6k cumulative main-token fixture, the UI
+   keeps those numbers distinct. Missing quota never becomes 0%.
+3. Compaction lowers context, cumulative usage remains valid; replayed events
+   and repeated cumulative exports do not add tokens again.
+4. Nested agent start/finish/cancel/resume updates only the matching agent;
+   unknown child capacity never produces a made-up context percentage.
+5. An explicit plan update changes the correct step; ending a turn does not
+   automatically mark all steps complete.
+6. Read-only Git views show the correct repo/worktree and comparison; a staged
+   and unstaged version of one file is handled accurately.
+7. A configured MCP server without a connection observation is not Connected;
+   a skill discovered on disk is not automatically Used.
+8. A failing bridge leaves the Claude terminal usable; existing status-line
+   output/configuration can be restored cleanly.
+9. Remote telemetry does not leak into local sessions or another account.
+10. New controls do not break pane dragging, resize, session restoration or
+    terminal keyboard input.
+
+Use focused reducer/integration tests for data behavior and real macOS UI tests
+for focus, layout and drag interactions. Validate the native build on a Mac.
+Test the installed Claude version and state which fields were observed live.
+Demo fixtures are for previews and tests only; visibly label preview mode and
+never leave sample quota/token values in the production UI.
+
+14. IMPLEMENTATION ORDER AND HANDOFF
+
+First inventory what is already built. Make the smallest compatible changes.
+
+Phase A: capability model, focus/pin behavior, native footer, right inspector
+shell and theme-correct fixture previews for the three reference screens.
+
+Phase B: real Claude status-line bridge, observational lifecycle hooks and
+source health. Replace preview fields progressively with real data.
+
+Phase C: read-only Git worktree views, task steps and subagent hierarchy.
+
+Phase D: skill/plugin/MCP inventory and observed usage, optional local telemetry
+for cumulative/attributed tokens, then remote/provider-specific adapters.
+
+At each phase provide a working native build, real screenshots, checks run and
+a short list of implemented/partial/unsupported capabilities. Follow the visual
+hierarchy in the supplied images rather than improvising generic dashboard
+cards. Explain source limitations plainly. Do not claim the feature is complete
+until the interactions and data actually work in the current repository.
+
+Start by reading the project and reporting existing components, the smallest
+implementation plan and the chosen supported data sources; then implement it.
+
+15. DETAILED TOOLING AND CONTROL DESCRIPTION FROM THE SCREENSHOTS
+
+This section is a buildable description of the visible application tools, not
+just a list of features. Use it with sections 1–14. The following dimensions
+are starting values in macOS points, not coordinates to hard-code across all
+window sizes. Native layout and accessibility take precedence over pixel
+matching generated terminal text.
+
+15.1 Shared screen geometry
+
+For a 1680 x 1050 window, start with a 52 pt title toolbar and a 36 pt native
+footer. The body occupies the area between them. Left sidebar is about 224 pt;
+Session inspector about 392 pt; center receives the remaining 1064 pt. Center
+and inspector have approximately 40 pt top tab strips. The terminal grid has
+8 pt outer insets/gaps, 32 pt pane headers and 10–12 pt content insets. Pane
+minimums should follow the existing terminal implementation, initially around
+280 x 180 pt where practical. All resizing preserves PTY/process identity.
+
+The Session reference has one tall left terminal and two stacked right panes.
+Start near a 55/45 center width split and 48/52 split within the right column.
+These are saved layout ratios, not forced sizes or requirements to spawn
+exactly three processes. The Git reference uses a wider right inspector,
+approximately 520–600 pt, and a stacked terminal arrangement. The Tools
+reference uses an inspector around 440–480 pt. Moving to these states must
+preserve sessions, including terminals temporarily hidden behind tabs.
+
+15.2 Top application toolbar — left to right
+
+A. macOS traffic lights
+Use the standard close/minimize/zoom controls. Respect existing closing-
+running-session behavior. Do not draw decorative replacements.
+
+B. Termspace identity
+Small overlapping-terminal brand glyph and the label 'Termspace'. The app icon
+is branding, not a promise that the entire interface uses glass materials.
+If clickable, use a normal app/navigation menu with a clear tooltip.
+
+C. Workspace picker
+Rounded compact button with workspace icon, current workspace name and
+chevron. Opens a keyboard-searchable list of existing workspaces plus New
+workspace. Selecting an entry activates that workspace and restores its
+saved panes. Show long names with truncation and full-name tooltip. The
+picker and left sidebar must share the same underlying selection state.
+
+D. Command/search field
+Placeholder: 'Search workspaces, commands, or terminals…'. Candidate shortcut
+Cmd+K; also make it reachable through the existing command-palette binding.
+Opens the app command palette. Results are grouped as Workspaces, Terminals
+and Commands, with icons and keyboard hints. Return activates, arrows select,
+Escape dismisses and returns keyboard focus to the terminal. Search input is
+app navigation, not an AI chat composer and must not consume model tokens.
+
+E. Preview badge
+'Design preview' appears in these images because their data is fictional.
+It belongs only in previews/test fixtures, never as a permanent production
+badge. A real source-health indicator should describe actual state.
+
+F. Layout control
+Small split-rectangle icon opens the existing layout actions: split right,
+split below, focus/maximize current pane, restore layout, toggle left sidebar,
+toggle right inspector and saved layouts. Disable actions only for a specific
+reason and explain it. Reuse current shortcut bindings and command IDs.
+
+G. New terminal / quick launch
+Terminal-shaped icon opens a local terminal in the active workspace; an
+optional adjacent menu lists existing launch profiles such as Claude Code,
+Codex or a configured SSH host. Launch only after an explicit selection.
+Never imply that clicking an informational session label launches an agent.
+
+H. Settings
+Gear icon opens native preferences. Relevant sections: Appearance, Terminal,
+Workspaces/Layout, Shortcuts, AI integrations and Privacy/Diagnostics.
+AI integrations shows adapter status and reversible installation details;
+it does not embed a provider's account login by inventing a credential flow.
+
+15.3 Left workspace sidebar
+
+Header 'WORKSPACES' and plus button. Plus opens a small create flow with name,
+directory and optional initial layout. Each row contains a folder/workspace
+icon, workspace name, secondary branch summary when known and session status
+indicators. Clicking selects; context menu offers existing rename, reorder,
+directory and close/delete actions. Preserve the current project's distinction
+between closing a workspace view and deleting stored workspace settings.
+
+Selected row: activeSurface fill, subtle accent border, primary text; normal
+rows have transparent fill with a muted hover surface. Avoid glowing pills.
+Mini dots, if retained from the image, represent actual sessions and require
+tooltips/VoiceOver labels: working, idle, waiting for input, failed, etc.
+Use a numeric overflow/attention badge for many sessions. Do not create
+unexplained decorative dots. A workspace with multiple worktrees needs a
+'Multiple branches' summary or the explicitly active-worktree branch, not
+an arbitrary branch label copied from the image.
+
+15.4 Terminal strip, pane headers and terminal interaction
+
+Center strip shows session tabs with provider/terminal icon, user-facing name,
+close control and a plus button. Support reorder, drag between pane groups,
+split drop zones and keyboard selection. Closing must use existing process
+lifecycle rules. A provider icon identifies the launched process; it does
+not by itself prove a telemetry connection.
+
+Each pane header contains session name, a compact branch/worktree badge,
+optional observation-based state dot, maximize/restore and overflow menu.
+Use a restrained accent outline for keyboard focus. The overflow menu can
+include Rename, Split, Move to group, Inspect session and existing close
+actions. Keep hit areas usable even though the glyphs are visually small.
+
+Claude Code and Codex content remain ordinary interactive terminal output.
+Text selection, copy, paste, scrolling, mouse reporting and agent keyboard
+shortcuts continue through Ghostty. Do not rewrite terminal content into UI
+cards or decorate it by parsing arbitrary prose. The SSH pane remains a real
+SSH terminal, even when remote telemetry is absent.
+
+15.5 Right inspector navigation and session header
+
+Top three-way tab control: Session, Git, Tools. Session uses a terminal/session
+symbol, Git a branch symbol, Tools a tools symbol. Active tab uses a calm
+blue-tinted surface and thin accent border. Clicking changes inspector
+content without sending terminal input. Every tab is keyboard-accessible.
+
+Session header shows provider icon, session name and 'Following focus'. The
+latter opens session selection/pin controls. When pinned, display 'Pinned'
+plus the pinned session name. Include machine/profile identity in details
+when observed. A close/hide control is accessible from inspector toolbar
+or existing layout command. Switching tab preserves scroll and selections.
+
+15.6 Session tab — exact widget controls
+
+Usage header: gauge icon, 'Usage' title, disclosure chevron. Expanded content:
+- Context row: 'Context 37% · 74k / 200k' in the fixture, then a slim horizontal
+  meter. Clicking opens a popover with capacity, source, observation time and
+  compaction explanation. Unknown capacity hides the denominator, not the
+  whole session. Missing percentage uses an em dash with a useful explanation.
+- Two account-window rows: '5h limit 26%' and '7d limit 48%' in the fixture,
+  with independent meters. Expand for reset time and account scope. They
+  must not visually look like completion bars for the current task.
+- 'Main session tokens 128.6k' opens a breakdown by input/output/cache and
+  a main/include-children selector when supported. The fixture is cumulative
+  main-only usage; its exact components are in Demo-Session-State.json.
+- An estimate/partial-data badge appears only when appropriate. Show a stale
+  timestamp on source failure instead of freezing a falsely live-looking bar.
+
+Steps header: checklist icon, 'Steps', and '2 of 4 complete' fixture summary.
+Each row has a leading state symbol, short step title, trailing state label
+and optional expanded details. Done uses a green check, In progress a blue
+activity symbol, Pending an open gray circle, Waiting for user an amber
+attention symbol and Failed a red error symbol. Respect reduced motion.
+Clicking a step expands its reported details/linked activity; it does not
+mark it complete or send a new instruction. A retry or approval button is
+out of scope unless a real provider action is explicitly implemented.
+
+Subagents header: connected-nodes icon, title, running/total count and collapse
+chevron. Each row: name, state, reported token count, optional context percent.
+Fixture Explorer is done with 7.6k reported tokens; Tester is running with
+26k reported context tokens and 13% of a reported 200k capacity. The two
+displayed row counts must not be added to billing totals by assumption.
+Click shows a child detail view containing task, identity, source, elapsed
+time, model, last observation and usage semantics. Show focus-terminal action
+only if a real terminal exists for that child. Add breadcrumbs for nesting.
+
+Changes header: branch icon and 'Changes'. Row shows exact branch/worktree,
+'4 files', green '+126', red '−24' in the fixture. 'Open diff' opens Git and
+keeps repository selection. A branch chip opens repository/worktree details;
+there is no silent checkout action. Disabled state says why Git is unavailable.
+
+Integrations header: puzzle/tool icon and 'Integrations'. Three compact
+navigation rows: Skills ('2 used'), Plugins ('2 enabled'), MCP ('3 connected').
+Clicking each opens Tools, expands and scrolls to the matching section and
+retains the inspected session. 'View session tools' opens the same Tools tab.
+If a count is unsupported, show an em dash or partial-count label, not 0.
+
+15.7 Git tab — exact controls and comparisons
+
+Repository header shows workspace/repo name, current-worktree label, branch
+chip and aggregate counts. When multiple candidate repos exist, offer a
+selector with full path in details. A pinned session's Git view is scoped
+to its repo unless the user explicitly chooses a different worktree.
+
+File sections: Staged and Changes (plus Untracked where appropriate), each
+with a chevron and count. Rows have document icon, basename, optional path
+subtitle, M/A/D/R status badge and optional line counts. Selected row uses a
+blue outline/tint. Filenames are selectable/copyable, paths shown in tooltip.
+The fixture lists StatusBarView.swift staged, and SessionInspectorView.swift,
+SessionStore.swift and SessionStoreTests.swift in Changes.
+
+Diff panel header: selected filename, previous-hunk and next-hunk controls,
+expand-review control and close-preview control. Subtitle explicitly shows
+the comparison and a Read only badge. A unified diff has separate old/new
+line-number columns, hunk headers, addition/removal symbols and text. Do not
+use color alone. Long lines scroll rather than secretly changing file text.
+Expand uses the app's native review surface and returns to the saved terminal
+layout when closed. It does not destroy hidden terminal processes.
+
+Loading has a small local indicator, not an app-wide blocker. Empty diff says
+'No changes for this comparison'. Binary or oversized content has metadata
+and an explicit preview limit. No Stage, Discard, Commit or Push controls are
+required by these screenshots or this extension.
+
+15.8 Tools tab — exact controls and column meanings
+
+Header: 'Session tools' plus selected session/following-focus control.
+Search field: 'Search tools, skills, plugins, or MCP servers…'. Filter only
+the inspector's inventory; do not issue network requests on each keystroke.
+Keep section totals and filtered result counts distinguishable.
+
+Skills section: stack/book/sparkle icon, title, '2 used · 8 available'. Table
+columns are Skill and Attributed tokens. A row contains name, Used badge,
+attributed number or 'Not reported'. Fixture swiftui-layout = 24.1k and
+ui-testing = Not reported. A footnote states that attributed usage is already
+part of session totals. 'Show available skills' reveals the other entries
+with Available labels. Clicking a row opens source/scope, observed events,
+last use, plugin ownership and usage breakdown. A document path is metadata;
+do not execute a discovered skill merely because its row is opened.
+
+Plugins section: puzzle icon, title, '2 enabled'. Fixture rows native-ui and
+test-tools show Enabled badges and detail chevrons. Detail view lists version,
+scope and component associations. If enabled state comes from configuration,
+label that source; avoid claiming the plugin ran this session.
+
+MCP section: plug/cube icon, title, observed connected count. Each row shows
+server name, textual connection state with dot, known tool count, latest
+call age and detail chevron. Fixture GitHub: 24 tools/40s, Playwright:
+22 tools/2m, Context7: 2 tools/6m; all are fictional connected observations.
+Expand to show component owner, safe endpoint/transport description, last
+observed success/error and exposed tool names when known. Mask sensitive URL
+parameters. An OAuth/authentication-needed state links to a real supported
+authentication action, not a fabricated Sign in button. Do not auto-install
+servers, start duplicate clients or invoke tools just to populate the list.
+
+Usage details footer: small chart icon, source summary and 'Updated 2s ago'
+style freshness label. Expands to show observation coverage, actual/estimated
+or missing values, source capabilities and the inclusion rules for token
+totals. Put developer-level raw payload diagnostics behind a separate opt-in
+debug view. Regular users should not need to understand the event transport.
+
+15.9 Native bottom-bar interactions
+
+Branch segment -> Git tab at current worktree.
+Provider/model segment -> Session details; no implicit model switch.
+Activity segment -> Steps/current activity.
+Context segment -> Usage expansion, preserving inspected session.
+Clock segment -> elapsed/active-runtime definition and start time.
+MCP segment -> Tools tab, MCP section expanded.
+Machine segment -> local/SSH identity information; no automatic connection.
+
+Use 12 pt text, 14 pt icons, subtle dividers and generous click targets. It
+should read as one compact native bar, not a row of detached dashboard cards.
+Tooltips include session scope and full names for truncated segments. Footer
+data and right inspector use the same session store so their values agree.
+
+16. IMPLEMENTATION TOOLING — HOW TO BUILD THESE CONTROLS
+
+Use the current project conventions first. The following is a practical
+native implementation plan, not a demand to replace existing dependencies:
+
+- SwiftUI: inspector tabs, grouped sections, search/filtering, disclosure
+  rows, settings forms, status segments and theme-aware view composition.
+- AppKit interop: existing Ghostty surface hosting, responder/focus handling,
+  drag/drop and splitter behavior when native AppKit control is appropriate.
+  Reuse the existing pane manager instead of creating a competing layout tree.
+- Ghostty adapter: terminal lifecycle, input, render surfaces, working-directory
+  integration and output; session widgets consume separate structured state.
+- Observation or Combine: use whichever the codebase already employs for
+  selective updates. Keep stable view identity so metric updates do not
+  reconstruct terminal surfaces or reset scroll position.
+- Swift concurrency: actors/serialized reducers for event ordering and metric
+  aggregation, cancellable background tasks for Git, main-actor view updates.
+- Local helper/IPC: a small native executable or compatible adapter that
+  accepts the documented Claude status-line/hook payloads and forwards only
+  necessary structured fields. It must preserve the existing CLI's behavior.
+- Optional OpenTelemetry receiver: locally configured collection for supported
+  cumulative/attribution signals. Check provider/version capabilities before
+  promising per-skill, plugin or MCP attribution. Reuse existing OTel plumbing
+  if present and keep collection configuration reversible.
+- Git integration: Foundation Process or an existing vetted Git library.
+  Pass explicit arguments, normalize NUL-delimited path results and map
+  changes to exact worktrees. The viewer renders read-only hunk models.
+- File watching: existing watcher or native filesystem observation with
+  debounce, correct .git file/common-directory handling and lifecycle cleanup.
+- Persistence: extend existing workspace/settings storage. Use versioned
+  Codable snapshots for layout/widget preferences and bounded session caches.
+  A large new database dependency is unnecessary unless justified by volume.
+- Diagnostics: lightweight structured logs containing source health and IDs,
+  avoiding raw prompts, tool results and credentials by default.
+- Icons: SF Symbols/existing native icon set, verified on the deployment
+  target. A custom vector is acceptable when a required icon is unavailable.
+- Testing: existing unit-test framework for reducer/aggregation behavior and
+  XCTest UI tests or the project's native equivalent for focus/resize/drag.
+  Real Xcode/macOS build checks are required for native interaction claims.
+
+Possible component boundaries, adapted to the repository rather than enforced
+filenames: SessionStore, ProviderCapabilities, ClaudeSessionAdapter,
+SessionStatusBar, SessionInspector, UsageSection, StepsSection,
+SubagentsSection, GitInspector, ReadOnlyDiffView, SessionToolsInspector,
+ThemeTokens and IntegrationDiagnostics.
+
+Implementation is complete only when the visible controls navigate to useful
+views and their live states are connected to the correct data source. A screen
+full of hard-coded demo values is a preview milestone, not the finished tool.

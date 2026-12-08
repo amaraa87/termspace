@@ -1,0 +1,219 @@
+{
+  "schemaVersion": 1,
+  "product": "Termspace",
+  "defaultTheme": "frost",
+  "defaultAppearance": "system",
+  "brand": {
+    "blue": "#6EA8FF",
+    "cyan": "#65D9F4",
+    "ink": "#0B1220"
+  },
+  "themeFamilies": [
+    {
+      "id": "frost",
+      "name": "Frost",
+      "dark": "frost-dark",
+      "light": "frost-light"
+    },
+    {
+      "id": "violet",
+      "name": "Violet",
+      "dark": "violet-dark",
+      "light": "violet-light"
+    }
+  ],
+  "themes": {
+    "frost-dark": {
+      "colors": {
+        "background": "#0B1220",
+        "sidebar": "#0E1828",
+        "surface": "#111C2E",
+        "elevated": "#19273D",
+        "border": "#26364D",
+        "activeSurface": "#1D3353",
+        "text": "#EAF2FF",
+        "textMuted": "#9AAEC7",
+        "accent": "#6EA8FF",
+        "accentHover": "#92BEFF",
+        "accentSecondary": "#65D9F4",
+        "onAccent": "#07111F",
+        "success": "#86D9AA",
+        "warning": "#E6C47A",
+        "error": "#F08A9A",
+        "selectionBackground": "#29466E",
+        "selectionText": "#F6FAFF",
+        "cursor": "#A6C9FF"
+      },
+      "terminal": {
+        "background": "#0B1220",
+        "foreground": "#EAF2FF",
+        "cursor-color": "#A6C9FF",
+        "cursor-text": "#0B1220",
+        "selection-background": "#29466E",
+        "selection-foreground": "#F6FAFF",
+        "palette": [
+          "#162236",
+          "#F08A9A",
+          "#86D9AA",
+          "#E6C47A",
+          "#6EA8FF",
+          "#B29BFA",
+          "#65D9F4",
+          "#CDD9EB",
+          "#617590",
+          "#FFB3BF",
+          "#ACEDC8",
+          "#F4DCA5",
+          "#A6C9FF",
+          "#D1BFFA",
+          "#A2ECFA",
+          "#F6FAFF"
+        ]
+      }
+    },
+    "frost-light": {
+      "colors": {
+        "background": "#F5F8FE",
+        "sidebar": "#EBF1FA",
+        "surface": "#FFFFFF",
+        "elevated": "#E7EFFB",
+        "border": "#CDD9EB",
+        "activeSurface": "#DFEAFE",
+        "text": "#17263C",
+        "textMuted": "#52657F",
+        "accent": "#2F63D8",
+        "accentHover": "#2452BA",
+        "accentSecondary": "#007E98",
+        "onAccent": "#FFFFFF",
+        "success": "#217B4E",
+        "warning": "#8A6500",
+        "error": "#B73550",
+        "selectionBackground": "#CFE0FF",
+        "selectionText": "#17263C",
+        "cursor": "#2F63D8"
+      },
+      "terminal": {
+        "background": "#F5F8FE",
+        "foreground": "#17263C",
+        "cursor-color": "#2F63D8",
+        "cursor-text": "#F5F8FE",
+        "selection-background": "#CFE0FF",
+        "selection-foreground": "#17263C",
+        "palette": [
+          "#1F2C40",
+          "#B73550",
+          "#217B4E",
+          "#8A6500",
+          "#2F63D8",
+          "#794CC2",
+          "#007E98",
+          "#64768F",
+          "#5F718A",
+          "#CA3556",
+          "#228653",
+          "#957000",
+          "#4177EB",
+          "#8D62D6",
+          "#0088A3",
+          "#8999B0"
+        ]
+      }
+    },
+    "violet-dark": {
+      "colors": {
+        "background": "#12101D",
+        "sidebar": "#171426",
+        "surface": "#1C1830",
+        "elevated": "#27213D",
+        "border": "#3A3151",
+        "activeSurface": "#34294D",
+        "text": "#F1EDFA",
+        "textMuted": "#ADA1C2",
+        "accent": "#A78BFA",
+        "accentHover": "#C4B5FD",
+        "accentSecondary": "#65D9F4",
+        "onAccent": "#130F20",
+        "success": "#86D9AA",
+        "warning": "#E6C47A",
+        "error": "#F08A9A",
+        "selectionBackground": "#463560",
+        "selectionText": "#F7F3FF",
+        "cursor": "#C4B5FD"
+      },
+      "terminal": {
+        "background": "#12101D",
+        "foreground": "#F1EDFA",
+        "cursor-color": "#C4B5FD",
+        "cursor-text": "#12101D",
+        "selection-background": "#463560",
+        "selection-foreground": "#F7F3FF",
+        "palette": [
+          "#231D38",
+          "#F08A9A",
+          "#86D9AA",
+          "#E6C47A",
+          "#A78BFA",
+          "#E39BF0",
+          "#65D9F4",
+          "#D8CCE7",
+          "#746B85",
+          "#FFB3BF",
+          "#ACEDC8",
+          "#F4DCA5",
+          "#C4B5FD",
+          "#F2C6F7",
+          "#A2ECFA",
+          "#F7F3FF"
+        ]
+      }
+    },
+    "violet-light": {
+      "colors": {
+        "background": "#F8F5FD",
+        "sidebar": "#F0EAF9",
+        "surface": "#FFFFFF",
+        "elevated": "#EDE5F7",
+        "border": "#D8CCE7",
+        "activeSurface": "#E8DDF8",
+        "text": "#261C39",
+        "textMuted": "#6A5A80",
+        "accent": "#6D46C5",
+        "accentHover": "#5936A8",
+        "accentSecondary": "#007E98",
+        "onAccent": "#FFFFFF",
+        "success": "#217B4E",
+        "warning": "#8A6500",
+        "error": "#B73550",
+        "selectionBackground": "#E3D6F8",
+        "selectionText": "#261C39",
+        "cursor": "#6D46C5"
+      },
+      "terminal": {
+        "background": "#F8F5FD",
+        "foreground": "#261C39",
+        "cursor-color": "#6D46C5",
+        "cursor-text": "#F8F5FD",
+        "selection-background": "#E3D6F8",
+        "selection-foreground": "#261C39",
+        "palette": [
+          "#2D2240",
+          "#B73550",
+          "#217B4E",
+          "#8A6500",
+          "#6D46C5",
+          "#A23E9E",
+          "#007E98",
+          "#7A6B8F",
+          "#75658A",
+          "#CA3556",
+          "#228653",
+          "#957000",
+          "#7F5CCC",
+          "#B54DB1",
+          "#0088A3",
+          "#9C8DAE"
+        ]
+      }
+    }
+  }
+}

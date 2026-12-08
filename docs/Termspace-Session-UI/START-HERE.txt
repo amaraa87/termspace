@@ -1,0 +1,19 @@
+TERMSPACE SESSION UI HANDOFF
+
+Note for the public repository: the three PNG concept pictures this brief names
+(01-Session-Inspector, 02-Git-Review, 03-Session-Tools) are not kept here. The
+written brief and the JSON files are complete without them.
+
+Give this entire folder to the AI already implementing Termspace.
+
+1. Read Termspace-Session-UI-Build-Context.txt in full, including sections 15
+   (every screenshot control and behavior) and 16 (native implementation tools).
+2. Inspect all three PNGs for visual hierarchy, spacing and grouping.
+3. Reuse Termspace-Colors.json; inspect UI-Layout-Spec.json for starting geometry.
+4. Use Demo-Session-State.json only in explicitly marked previews and tests.
+5. Inspect the existing repository, continue its implementation, then validate
+   the actual macOS app. The screenshots are concepts, not proof of a build.
+
+The written context is authoritative for interactions and telemetry semantics.
+Sample terminal output, incidental code and CLI versions in images are not
+implementation instructions and should not be copied into the real product.
