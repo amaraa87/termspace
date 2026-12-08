@@ -117,12 +117,14 @@ Copy, paste, clear and font size go through `ghostty_surface_binding_action`.
 
 Sessions live in an app-owned `[Tab.ID: TerminalSession]` registry; views never own them. `macos/Sources/Features/Splits/SplitTree.swift` (MIT) is a candidate to adapt, with `ViewType: NSView` relaxed to an ID.
 
+*Design sketch, kept for its reasoning.* `SessionSpec` was not built as written from here to the end of this section: a saved tab is a `SavedTab` (`Sources/App/Layout.swift`: title, folder, the host word of a remote tab, an AI session), and remote tabs and their restore work as "Remote tabs (Phase 3, third slice)" in §6 describes (`Sources/App/SSH.swift`): the app types an ssh line into a local shell, and a restored remote tab gets it typed, not run.
+
 **SessionSpec** is Codable and holds no secrets:
 - `.local(cwd: String?)` runs the default login shell. `cwd` must be absolute and must exist, or it is silently ignored (`src/apprt/embedded.zig:527-565`) [V].
-- A remote tab is a local login shell in which the app types `/usr/bin/env TERM=xterm-256color LC_TERMSPACE=1 /usr/bin/ssh -- '<host>'` at the first prompt (`SSH.command(for:)` in `Sources/App/SSH.swift`). What runs is on screen, and the shell is still there when the connection ends. The app keeps the host word and nothing else.
-  - The host is one plain word (`SSH.isValid`): `host`, `user@host`, an alias from `~/.ssh/config` or a bare IPv6 address, with no spaces, quotes, shell characters or leading `-`. Ports, jump hosts and keys belong in `~/.ssh/config`; authentication comes from it and the agent.
-  - Every host gets `TERM=xterm-256color`, because most servers lack `xterm-ghostty` and backspace, clear, vim and tmux break. There is no per-host switch yet.
-  - `LC_TERMSPACE=1` is what the Termspace plugin on a server looks for before it forwards Claude Code's figures; `SetEnv LC_TERMSPACE=0` for a host in `~/.ssh/config` stops it.
+- `.ssh(destination: String, port: Int?, user: String?)` becomes `command = "/usr/bin/ssh [-p N] -- 'user@dest'"`, shell-quoted.
+  - On macOS `command` runs as `/usr/bin/login -flp <user> /bin/bash --noprofile --norc -c 'exec -l <cmd>'` (`src/termio/Exec.zig:1933-1962`) and forces wait-after-command (`src/apprt/embedded.zig:480-488, 567-574`) [V].
+  - Authentication comes from `~/.ssh/config` and the agent.
+  - SSH tabs default to `TERM=xterm-256color` (through surface `env_vars`), because most servers lack `xterm-ghostty` and backspace, clear, vim and tmux break. A per-host "terminfo installed" toggle switches back after `infocmp -x xterm-ghostty | ssh host -- tic -x -`.
 
 **Persistence**: `~/Library/Application Support/<bundle-id>/layouts.json`, with `"version": 1` and atomic writes. Settings live separately in `settings.json`.
 - Saved: workspaces, the split tree and ratios, groups, tab order and selection, user-set titles, each tab's SessionSpec, the last cwd (from `PWD`), and, for a local tab that ran Claude Code or Codex, that session (`SavedTab.ai`, below).

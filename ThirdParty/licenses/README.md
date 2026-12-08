@@ -13,7 +13,7 @@ This is a superset. Several packages are Linux-only and are not linked into the 
 (wayland*, gtk4_layer_shell, gobject, fontconfig, plasma_wayland_protocols). Sentry and breakpad
 are off (`-Dsentry=false`).
 
-Needs attention before any distribution:
+Needs attention, and still open now that the app is distributed:
 - **gettext / libintl (LGPL-2.1, `gettext-libintl.txt`)** is linked statically on Darwin
   (`src/build/SharedDeps.zig`). A closed-source release must let users relink it.
   `gettext.txt` (GPL-3.0) covers the gettext tools, which are not linked.
