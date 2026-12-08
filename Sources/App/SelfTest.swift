@@ -1561,7 +1561,14 @@ extension SelfTest {
         // Info.plist, so it is known by its name: undeclared, SwiftUI took no drop of it at all.
         let type = SidebarView.dragType.identifier, declared = UTType(type) != nil
             && (Bundle.main.infoDictionary?["UTExportedTypeDeclarations"] as? [[String: Any]])?.contains { $0["UTTypeIdentifier"] as? String == type } == true
-        let carried = SidebarView.dragItem(p.id).registeredTypeIdentifiers == [type] && SidebarView.dragged == p.id
+        // A drop acts only when the data names the item this process is dragging: what a drag
+        // carries reads back as its id, and anything else as none.
+        let pID = p.id
+        let readBack: UUID? = await withCheckedContinuation { done in
+            _ = SidebarView.dragItem(pID).loadDataRepresentation(forTypeIdentifier: type) { data, _ in done.resume(returning: SidebarView.droppedID(data)) }
+        }
+        let readsBack = readBack == pID && SidebarView.droppedID(Data("not an id".utf8)) == nil && SidebarView.droppedID(nil) == nil
+        let carried = readsBack && SidebarView.dragItem(p.id).registeredTypeIdentifiers == [type] && SidebarView.dragged == p.id
             && fold.map { SidebarView.dragItem($0.id).registeredTypeIdentifiers == [type] && SidebarView.dragged == $0.id } == true && declared
         check(names[7], belowW1 && aboveGroup && aboveQ && firstIn && dropFollowed && lastInNone && intoFolded && joinedFolded && movedFolded && backLast
                 && groupBelowP && groupAboveP && groupLast && groupAboveHeader && groupRefused && refused && movedNothing && carried,

@@ -174,8 +174,9 @@ struct SidebarView: View {
     static func shownColor(of item: SidebarItem) -> WorkspaceColor? { item.color ?? item.group?.color }
 
     /// What a dragged workspace row or group header is carried as: a type of the app's own, so it
-    /// is dropped in a sidebar and nowhere else (a terminal takes only a tab, and no other app knows
-    /// the type). Declared in Info.plist: undeclared (0.5.1 to 0.6.9), `UTType(identifier)` is nil and
+    /// is dropped in a sidebar and nowhere else (a terminal takes only a tab, and only this app's
+    /// builds know the type; another build's drag is told apart by its data: `SidebarDrop.performDrop`).
+    /// Declared in Info.plist: undeclared (0.5.1 to 0.6.9), `UTType(identifier)` is nil and
     /// SwiftUI matches no drop target to the drag, so nothing could be dropped.
     static let dragType = UTType(exportedAs: "com.amaraa87.termspace.workspace")
     /// The workspace or group being dragged, from whichever window. SwiftUI hands a drop its data
@@ -195,6 +196,8 @@ struct SidebarView: View {
         }
         return item
     }
+    /// The id a drag's data names (what `dragItem` carries); nil for anything else.
+    nonisolated static func droppedID(_ data: Data?) -> UUID? { data.flatMap { String(data: $0, encoding: .utf8) }.flatMap(UUID.init(uuidString:)) }
     /// Whether a dragged workspace or group can be dropped in this list: only one of its own, as a
     /// tab only in its own workspace's strip (moving between windows is not built).
     func accepts(id: UUID?) -> Bool { items.contains { $0.id == id || $0.group?.id == id } }
@@ -583,8 +586,16 @@ private struct SidebarDrop: DropDelegate {
     func dropExited(info: DropInfo) { if mark?.target == target { mark = nil } }
     func performDrop(info: DropInfo) -> Bool {
         mark = nil
-        guard let command = command(info) else { return false }
-        view.act(command)
+        let command = command(info), expected = SidebarView.dragged
+        SidebarView.dragged = nil
+        guard let command, let provider = info.itemProviders(for: [SidebarView.dragType]).first else { return false }
+        // A drag from another build of the app (Debug beside Release: the same type) leaves this
+        // one's `dragged` as an earlier drag set it: the drop acts only when its data names that.
+        nonisolated(unsafe) let act = view.act
+        _ = provider.loadDataRepresentation(forTypeIdentifier: SidebarView.dragType.identifier) { data, _ in
+            let id = SidebarView.droppedID(data)
+            DispatchQueue.main.async { if id != nil, id == expected { act(command) } }
+        }
         return true
     }
 }
