@@ -528,4 +528,4 @@ default); the run stops with a clear failure otherwise.
 Ghostty is MIT-licensed; adapted files say so in their header. Its zsh and bash shell-integration
 scripts are GPLv3 (they started as Kitty's); in the app two of them, `zsh/ghostty-integration` and
 `bash/ghostty.bash`, carry one added line each, marked as added. Third-party notices: see
-`docs/architecture.md` §7.
+`docs/architecture.md` §7; the licence texts are in `ThirdParty/licenses/`.

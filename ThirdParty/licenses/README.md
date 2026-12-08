@@ -1,8 +1,9 @@
 # Third-party licences
 
-**Draft, not a compliant notice set.** Termspace is not distributed. Before any release, someone
-must check this folder against what the binary really links (and against each licence), and build
-the About → Acknowledgements screen from that check.
+**Draft, not a compliant notice set.** Termspace is distributed as a signed image (the
+repository's Releases), and the app itself does not carry these texts yet. Still to do: check this
+folder against what the binary really links (and against each licence), and build the
+About → Acknowledgements screen from that check.
 
 Licence texts of Ghostty (MIT, `ghostty.txt`), of every Zig package its pinned build fetches
 (`scripts/build-ghostty.sh`, Ghostty v1.4.0, collected from `.deps/ghostty/zig-pkg`), and of the
