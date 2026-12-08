@@ -1567,7 +1567,10 @@ extension SelfTest {
         let readBack: UUID? = await withCheckedContinuation { done in
             _ = SidebarView.dragItem(pID).loadDataRepresentation(forTypeIdentifier: type) { data, _ in done.resume(returning: SidebarView.droppedID(data)) }
         }
+        let stranger = UUID()
         let readsBack = readBack == pID && SidebarView.droppedID(Data("not an id".utf8)) == nil && SidebarView.droppedID(nil) == nil
+            && SidebarView.isOwnDrop(Data(pID.uuidString.utf8), expected: pID) && !SidebarView.isOwnDrop(Data(stranger.uuidString.utf8), expected: pID)
+            && !SidebarView.isOwnDrop(Data(pID.uuidString.utf8), expected: nil) && !SidebarView.isOwnDrop(nil, expected: pID) && !SidebarView.isOwnDrop(nil, expected: nil)
         let carried = readsBack && SidebarView.dragItem(p.id).registeredTypeIdentifiers == [type] && SidebarView.dragged == p.id
             && fold.map { SidebarView.dragItem($0.id).registeredTypeIdentifiers == [type] && SidebarView.dragged == $0.id } == true && declared
         check(names[7], belowW1 && aboveGroup && aboveQ && firstIn && dropFollowed && lastInNone && intoFolded && joinedFolded && movedFolded && backLast

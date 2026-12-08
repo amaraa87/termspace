@@ -198,6 +198,10 @@ struct SidebarView: View {
     }
     /// The id a drag's data names (what `dragItem` carries); nil for anything else.
     nonisolated static func droppedID(_ data: Data?) -> UUID? { data.flatMap { String(data: $0, encoding: .utf8) }.flatMap(UUID.init(uuidString:)) }
+    /// Whether a drop is this process's own drag: its data names the item `dragged` named when it
+    /// was dropped. Another build of the app (Debug beside Release: the same type) carries ids this
+    /// list may also hold, while this one's `dragged` is left from an earlier drag.
+    nonisolated static func isOwnDrop(_ data: Data?, expected: UUID?) -> Bool { droppedID(data).map { $0 == expected } ?? false }
     /// Whether a dragged workspace or group can be dropped in this list: only one of its own, as a
     /// tab only in its own workspace's strip (moving between windows is not built).
     func accepts(id: UUID?) -> Bool { items.contains { $0.id == id || $0.group?.id == id } }
@@ -589,12 +593,12 @@ private struct SidebarDrop: DropDelegate {
         let command = command(info), expected = SidebarView.dragged
         SidebarView.dragged = nil
         guard let command, let provider = info.itemProviders(for: [SidebarView.dragType]).first else { return false }
-        // A drag from another build of the app (Debug beside Release: the same type) leaves this
-        // one's `dragged` as an earlier drag set it: the drop acts only when its data names that.
+        // Acts only on this process's own drag (`isOwnDrop`), once its data is read.
         nonisolated(unsafe) let act = view.act
-        _ = provider.loadDataRepresentation(forTypeIdentifier: SidebarView.dragType.identifier) { data, _ in
-            let id = SidebarView.droppedID(data)
-            DispatchQueue.main.async { if id != nil, id == expected { act(command) } }
+        _ = provider.loadDataRepresentation(forTypeIdentifier: SidebarView.dragType.identifier) { data, error in
+            let own = SidebarView.isOwnDrop(data, expected: expected)
+            if let error { NSLog("[Termspace] could not read a sidebar drop: %@", "\(error)") }
+            DispatchQueue.main.async { if own { act(command) } }
         }
         return true
     }
