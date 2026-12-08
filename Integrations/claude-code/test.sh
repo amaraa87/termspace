@@ -475,6 +475,16 @@ events=$(jq -r '.hooks | keys | join(" ")' "$plug/hooks/hooks.json" 2>&1)
 matchers=$(jq -c '[.hooks[][].matcher]' "$plug/hooks/hooks.json" 2>&1)
 [ "$matchers" = '[null,null,null,null,null,"idle_prompt","permission_prompt|agent_needs_input|elicitation_dialog|elicitation_url_dialog"]' ] \
     && ok "each Notification entry is tied to the notification types it is for" || bad "each Notification entry is tied to the notification types it is for" "$matchers"
+# Claude Code runs the hooks from its own copy, one per plugin.json version (README "After a
+# Termspace update"), so a change to the files it runs needs a raised version. When this fails:
+# raise "version" in .claude-plugin/plugin.json, then put that version and the hash shown here.
+released_version=1.1.0
+released_hash=17f8c63e1ae7a21bbf9531c49d8c15e7e918e9b43ad32788fce2303adb0c00c5
+hash=$(cd "$here" && find hooks statusline.sh .claude-plugin/marketplace.json -type f | LC_ALL=C sort | xargs shasum -a 256 | shasum -a 256 | cut -c1-64)
+version=$(jq -r .version "$here/.claude-plugin/plugin.json" 2>&1)
+[ "$version" = "$released_version" ] && [ "$hash" = "$released_hash" ] \
+    && ok "the files Claude Code runs are the ones released as $released_version" \
+    || bad "the files Claude Code runs are the ones released as $released_version (changed: raise the version, record it here)" "version $version, hash $hash"
 
 echo
 if [ "$failed" -eq 0 ]; then

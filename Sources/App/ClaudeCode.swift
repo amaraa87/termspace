@@ -244,6 +244,21 @@ enum ClaudeCodeIntegration {
     /// Brings Claude Code's installed copy of the plugin up to a newer plugin.json version.
     static let updateCommand = "claude plugin update \(pluginID)"
 
+    /// The "version" of the plugin folder at `folder` (its .claude-plugin/plugin.json), nil when unreadable.
+    static func version(ofPluginAt folder: URL) -> String? {
+        let manifest = folder.appendingPathComponent(".claude-plugin/plugin.json")
+        guard let data = try? Data(contentsOf: manifest), let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
+        return json["version"] as? String
+    }
+
+    /// After a launch replaced the user's copy: the toast that tells them to run `updateCommand`,
+    /// when the version changed (Claude Code keeps running the hooks of the old one until then).
+    /// nil when the version is the same (only the status line changed, and that is already live).
+    static func updateNotice(from old: String?, to new: String?) -> (title: String, body: String)? {
+        guard let new, old != new else { return nil }
+        return ("Claude Code plugin updated to \(new)", "Run \(updateCommand) in a terminal, then restart Claude Code, so its hooks use the new version.")
+    }
+
     /// The two commands that register the folder with Claude Code and switch the plugin on, one
     /// per line, for the user to run in a terminal.
     static func installCommands(pluginAt plugin: URL) -> String {
@@ -313,6 +328,7 @@ enum ClaudeCodeIntegration {
         write("old", "hooks/left-over.sh")
         func read(_ name: String, in folder: URL) -> String? { try? String(contentsOf: folder.appendingPathComponent(name), encoding: .utf8) }
 
+        expect(version(ofPluginAt: bundled) == nil, "a plugin.json without a version has none")
         let first = try? install(from: bundled, to: support)
         expect(first?.path == support.appendingPathComponent("claude-code").path, "the plugin goes to <support>/claude-code")
         expect(first.flatMap { read("statusline.sh", in: $0) } == "one" && first.flatMap { read(".claude-plugin/plugin.json", in: $0) } == "{}",
@@ -340,6 +356,11 @@ enum ClaudeCodeIntegration {
                 && text.contains("claude plugin marketplace remove termspace") && text.contains("TERMSPACE_STATUSLINE_CMD")
                 && text.contains("claude plugin update termspace@termspace"),
                "the instructions hold the commands, the settings entry, how to update and how to remove it")
+        write(#"{"name": "termspace", "version": "1.1.0"}"#, ".claude-plugin/plugin.json")
+        expect(version(ofPluginAt: bundled) == "1.1.0", "the version is read from plugin.json")
+        expect(updateNotice(from: "1.0.0", to: "1.1.0")?.body.contains("claude plugin update termspace@termspace") == true
+                && updateNotice(from: nil, to: "1.1.0") != nil && updateNotice(from: "1.1.0", to: "1.1.0") == nil && updateNotice(from: "1.0.0", to: nil) == nil,
+               "a raised plugin version brings the update notice, the same version none")
         try? fm.removeItem(at: tmp.appendingPathComponent("claude-check"))
         return failed
     }

@@ -227,9 +227,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         // plugin.json's version is raised (ClaudeCodeIntegration.install). Not in test runs: there
         // only the Install command copies.
         let bundledPlugin = Bundle.main.resourceURL!.appendingPathComponent("claude-code")
-        if !headless, ClaudeCodeIntegration.needsUpdate(bundled: bundledPlugin, installed: supportFolder.appendingPathComponent("claude-code")) {
-            do { _ = try ClaudeCodeIntegration.install(from: bundledPlugin, to: supportFolder) }
-            catch { NSLog("[Termspace] could not update the installed Claude Code plugin: %@", "\(error)") }
+        let installedPlugin = supportFolder.appendingPathComponent("claude-code")
+        var pluginNotice: (title: String, body: String)?
+        if !headless, ClaudeCodeIntegration.needsUpdate(bundled: bundledPlugin, installed: installedPlugin) {
+            let old = ClaudeCodeIntegration.version(ofPluginAt: installedPlugin)
+            do {
+                _ = try ClaudeCodeIntegration.install(from: bundledPlugin, to: supportFolder)
+                pluginNotice = ClaudeCodeIntegration.updateNotice(from: old, to: ClaudeCodeIntegration.version(ofPluginAt: bundledPlugin))
+            } catch { NSLog("[Termspace] could not update the installed Claude Code plugin: %@", "\(error)") }
         }
         baseEnvironment = ["TERMSPACE_STATUS_DIR": statusFolder.url.path]
         if selfTest != nil { baseEnvironment["TERMSPACE_SELFTEST_TAB"] = "1" }
@@ -310,6 +315,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
                                           of: savedLayout?.tabCount ?? 0, now: Date()) {
             toasts.show(Toast(id: UUID(), tabID: UUID(), title: notice.title, body: notice.body, lines: 3))
         }
+        // Once: the next launch finds the copy current and says nothing.
+        if let pluginNotice { toasts.show(Toast(id: UUID(), tabID: UUID(), title: pluginNotice.title, body: pluginNotice.body, lines: 3)) }
         // A log out, restart or shut down was asked for: note every tab's AI session and save now,
         // before macOS ends the app. Only that: no notice comes when another app cancels the log
         // out, so this ends and flags nothing.
