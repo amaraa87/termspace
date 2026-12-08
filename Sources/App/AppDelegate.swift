@@ -234,7 +234,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             do {
                 _ = try ClaudeCodeIntegration.install(from: bundledPlugin, to: supportFolder)
                 pluginNotice = ClaudeCodeIntegration.updateNotice(from: old, to: ClaudeCodeIntegration.version(ofPluginAt: bundledPlugin),
-                                                                  registered: ClaudeCodeIntegration.isRegistered(in: ClaudeSessions.configFolders()))
+                                                                  registered: ClaudeCodeIntegration.isRegistered(in: TelemetryEnvironment.settingsFolders(
+                                                                      home: FileManager.default.homeDirectoryForCurrentUser, inherited: ProcessInfo.processInfo.environment)))
             } catch { NSLog("[Termspace] could not update the installed Claude Code plugin: %@", "\(error)") }
         }
         baseEnvironment = ["TERMSPACE_STATUS_DIR": statusFolder.url.path]
