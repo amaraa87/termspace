@@ -817,6 +817,9 @@ extension SelfTest {
                 }
             }
         }
+        if let plugin = ClaudeCodeIntegration.updateNotice(from: "1.0.0", to: "10.10.10", registered: true), !ToastView.fits(title: plugin.title, body: plugin.body, lines: 3) {
+            restartSafe.append("does not fit its toast: \(plugin.title) / \(plugin.body)")
+        }
         check("restart-safe saving, the launch marker and the quit-reason rule hold their own checks, and every notice fits its toast", restartSafe.isEmpty, restartSafe.joined(separator: "; "))
         let windowRules = SavedLayout.selfCheck() + PaneLayout.selfCheck() + WindowRouting.selfCheck()
         check("windows: the saved form and the routing rule hold their own checks", windowRules.isEmpty, windowRules.joined(separator: "; "))

@@ -233,7 +233,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             let old = ClaudeCodeIntegration.version(ofPluginAt: installedPlugin)
             do {
                 _ = try ClaudeCodeIntegration.install(from: bundledPlugin, to: supportFolder)
-                pluginNotice = ClaudeCodeIntegration.updateNotice(from: old, to: ClaudeCodeIntegration.version(ofPluginAt: bundledPlugin))
+                pluginNotice = ClaudeCodeIntegration.updateNotice(from: old, to: ClaudeCodeIntegration.version(ofPluginAt: bundledPlugin),
+                                                                  registered: ClaudeCodeIntegration.isRegistered(in: ClaudeSessions.configFolders()))
             } catch { NSLog("[Termspace] could not update the installed Claude Code plugin: %@", "\(error)") }
         }
         baseEnvironment = ["TERMSPACE_STATUS_DIR": statusFolder.url.path]

@@ -253,10 +253,22 @@ enum ClaudeCodeIntegration {
 
     /// After a launch replaced the user's copy: the toast that tells them to run `updateCommand`,
     /// when the version changed (Claude Code keeps running the hooks of the old one until then).
-    /// nil when the version is the same (only the status line changed, and that is already live).
-    static func updateNotice(from old: String?, to new: String?) -> (title: String, body: String)? {
-        guard let new, old != new else { return nil }
-        return ("Claude Code plugin updated to \(new)", "Run \(updateCommand) in a terminal, then restart Claude Code, so its hooks use the new version.")
+    /// nil when the version is the same (only the status line changed, and that is already live),
+    /// or when Claude Code has not installed the plugin (a status-line-only setup: nothing to update).
+    static func updateNotice(from old: String?, to new: String?, registered: Bool) -> (title: String, body: String)? {
+        guard registered, let new, old != new else { return nil }
+        return ("Claude plugin is now \(new)", "Run \(updateCommand), then restart Claude Code.")
+    }
+
+    /// Whether Claude Code lists this plugin as installed in one of its config folders
+    /// (plugins/installed_plugins.json, as Claude Tools reads it).
+    static func isRegistered(in folders: [URL]) -> Bool {
+        folders.contains { folder in
+            guard let data = boundedFile(at: folder.appendingPathComponent("plugins/installed_plugins.json").path, limit: 4 << 20),
+                  let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let installed = root["plugins"] as? [String: Any] else { return false }
+            return !((installed[pluginID] as? [Any]) ?? []).isEmpty
+        }
     }
 
     /// The two commands that register the folder with Claude Code and switch the plugin on, one
@@ -358,9 +370,17 @@ enum ClaudeCodeIntegration {
                "the instructions hold the commands, the settings entry, how to update and how to remove it")
         write(#"{"name": "termspace", "version": "1.1.0"}"#, ".claude-plugin/plugin.json")
         expect(version(ofPluginAt: bundled) == "1.1.0", "the version is read from plugin.json")
-        expect(updateNotice(from: "1.0.0", to: "1.1.0")?.body.contains("claude plugin update termspace@termspace") == true
-                && updateNotice(from: nil, to: "1.1.0") != nil && updateNotice(from: "1.1.0", to: "1.1.0") == nil && updateNotice(from: "1.0.0", to: nil) == nil,
-               "a raised plugin version brings the update notice, the same version none")
+        expect(updateNotice(from: "1.0.0", to: "1.1.0", registered: true)?.body.contains("claude plugin update termspace@termspace") == true
+                && updateNotice(from: nil, to: "1.1.0", registered: true) != nil && updateNotice(from: "1.1.0", to: "1.1.0", registered: true) == nil
+                && updateNotice(from: "1.0.0", to: nil, registered: true) == nil && updateNotice(from: "1.0.0", to: "1.1.0", registered: false) == nil,
+               "a raised plugin version brings the update notice, the same version or a plugin Claude Code never installed none")
+        let config = tmp.appendingPathComponent("claude-check/config"), list = config.appendingPathComponent("plugins/installed_plugins.json")
+        try? fm.createDirectory(at: list.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? Data(#"{"version": 2, "plugins": {"other@else": [{"scope": "user"}]}}"#.utf8).write(to: list)
+        let without = isRegistered(in: [config])
+        try? Data(#"{"version": 2, "plugins": {"termspace@termspace": [{"scope": "user", "version": "1.0.0"}]}}"#.utf8).write(to: list)
+        expect(!without && isRegistered(in: [config]) && !isRegistered(in: [tmp.appendingPathComponent("claude-check/nowhere")]),
+               "the plugin counts as installed only where Claude Code's installed_plugins.json lists it")
         try? fm.removeItem(at: tmp.appendingPathComponent("claude-check"))
         return failed
     }

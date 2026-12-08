@@ -480,7 +480,8 @@ matchers=$(jq -c '[.hooks[][].matcher]' "$plug/hooks/hooks.json" 2>&1)
 # raise "version" in .claude-plugin/plugin.json, then put that version and the hash shown here.
 released_version=1.1.0
 released_hash=17f8c63e1ae7a21bbf9531c49d8c15e7e918e9b43ad32788fce2303adb0c00c5
-hash=$(cd "$here" && find hooks statusline.sh .claude-plugin/marketplace.json -type f | LC_ALL=C sort | xargs shasum -a 256 | shasum -a 256 | cut -c1-64)
+# Hidden and backup files (.DS_Store, editor swap files, foo~) are not part of the plugin.
+hash=$(cd "$here" && find hooks statusline.sh .claude-plugin/marketplace.json -type f ! -name '.*' ! -name '*~' | LC_ALL=C sort | xargs shasum -a 256 | shasum -a 256 | cut -c1-64)
 version=$(jq -r .version "$here/.claude-plugin/plugin.json" 2>&1)
 [ "$version" = "$released_version" ] && [ "$hash" = "$released_hash" ] \
     && ok "the files Claude Code runs are the ones released as $released_version" \
